@@ -128,20 +128,34 @@ var SOURCE = installSource(new (class extends MangaSource {
     parseChapter(html) {
         var list = [];
         var body = DOM(html);
-        var chapterTypes = body.select('.detail-list-title > a');
-        var chapterGroups = body.select('#chapterlistload > ul');
-        for (var i = 0; i < chapterGroups.length; i++) {
-            var type = chapterTypes[i].text();
-            var num = chapterTypes[i].text('span');
-            if (num) type = type.replace(num, '').trim();
-            var lis = chapterGroups[i].select('li > a');
-            for (var j = 0; j < lis.length; j++) {
-                var title = split(lis[j].text(), ' ', 0);
+
+        // 站点改版：章节列表从 #chapterlistload > ul 改为 ul.detail-list-select > li > a.chapteritem
+        var newNodes = body.select('ul.detail-list-select > li > a.chapteritem');
+        if (newNodes.length) {
+            for (var i = 0; i < newNodes.length; i++) {
+                var node = newNodes[i];
+                var title = node.text('div.detail-list-2-info > p.detail-list-2-info-title')
+                    || split(node.text(), ' ', 0);
                 list.push({
                     title: title,
-                    path: splitHref(lis[j].href(), 0),
-                    group: type
+                    path: splitHref(node.href(), 0)
                 });
+            }
+        } else {
+            var chapterTypes = body.select('.detail-list-title > a');
+            var chapterGroups = body.select('#chapterlistload > ul');
+            for (var g = 0; g < chapterGroups.length; g++) {
+                var type = chapterTypes[g] ? chapterTypes[g].text() : '';
+                var num = chapterTypes[g] ? chapterTypes[g].text('span') : '';
+                if (num) type = type.replace(num, '').trim();
+                var lis = chapterGroups[g].select('li > a');
+                for (var j = 0; j < lis.length; j++) {
+                    list.push({
+                        title: split(lis[j].text(), ' ', 0),
+                        path: splitHref(lis[j].href(), 0),
+                        group: type
+                    });
+                }
             }
         }
         var orderText = body.text('a.order');
