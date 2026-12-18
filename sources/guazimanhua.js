@@ -228,7 +228,9 @@ var SOURCE = installSource(new (class extends MangaSource {
         var body = DOM(html);
 
         // 主要来源：阅读页 .reading-image 图片的 src
-        var nodes = body.select('.reader-images > img.reading-image');
+        // 站点改版：容器从 .reader-images 改为 [data-reader-images]，两种都兼容
+        var nodes = body.select('[data-reader-images] > img.reading-image');
+        if (!nodes.length) nodes = body.select('.reader-images > img.reading-image');
         for (var i = 0; i < nodes.length; i++) {
             var src = nodes[i].attr('src');
             if (src) list.push({ url: src, lazy: false });
