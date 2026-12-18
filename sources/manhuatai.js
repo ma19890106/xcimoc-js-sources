@@ -5,7 +5,12 @@ var SOURCE = installSource(new (class extends MangaSource {
             title: '漫画台',
             baseUrl: 'https://www.kanman.com',
             hosts: ['www.kanman.com', 'm.kanman.com'],
-            cidRegex: '(\\d+)'
+            cidRegex: '(\\d+)',
+            // 图片鉴权 URL（auth_key）由页面 JS 生成，静态 HTML 里是过期值，
+            // 必须用 WebView 渲染让 JS 刷新出有效 URL 再解析。
+            webConfig: {
+                images: { useWebParser: true, autoScroll: true }
+            }
         });
     }
 
@@ -76,6 +81,21 @@ var SOURCE = installSource(new (class extends MangaSource {
 
     parseImages(html) {
         var list = [];
+        // WebView 渲染后：页面 JS 已把图片 src 刷新成带新 auth_key 的有效 URL，
+        // 直接从渲染后的 <img> 提取（按 data-page 排序，保证阅读顺序）。
+        try {
+            var body = DOM(html);
+            var nodes = body.select('img[src*="kaimanhua.com"], img[data-src*="kaimanhua.com"]');
+            for (var n = 0; n < nodes.length; n++) {
+                var src = nodes[n].attr('src') || nodes[n].attr('data-src');
+                if (src && src.indexOf('auth_key') >= 0) {
+                    list.push({ url: src, lazy: false });
+                }
+            }
+        } catch (e) { /* ignore */ }
+        if (list.length) return list;
+
+        // 兜底（非 WebView / 旧页面）：从 chapter_img_list 提取静态 URL
         try {
             // 真实页面 window.comicInfo 是 JS 对象字面量（键未加引号、含 !0 等），
             // JSON.parse 会抛错，故直接提取所需字段；chapter_img_list 本身是合法 JSON 数组。
@@ -83,7 +103,7 @@ var SOURCE = installSource(new (class extends MangaSource {
             var start = parseInt(match('start_num\\s*:\\s*(\\d+)', html, 1), 10);
             var end = parseInt(match('end_num\\s*:\\s*(\\d+)', html, 1), 10);
             for (var index = start; index <= end; index++) {
-                list.push({ url: imgUrl[index - 1], lazy: false });
+                if (imgUrl[index - 1]) list.push({ url: imgUrl[index - 1], lazy: false });
             }
         } catch (e) {
             // ignore
