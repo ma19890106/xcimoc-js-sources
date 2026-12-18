@@ -9,6 +9,7 @@
 | 拷贝漫画 | 26 | 状态测试固定用海贼王 cid，避免短篇合集被误判为失效（未改源脚本） | — |
 | 漫画台 | 49 | 启用 WebView 渲染刷新图片 auth_key，parseImages 从渲染后 DOM 提取有效 URL | 1.0.1 → 1.0.2 |
 | 优酷漫画 | 91 | 修复搜索结果 cid 提取（链接尾部斜杠导致空 cid），移除过时的 Cloudflare WebView 配置 | 1.0.1 → 1.0.2 |
+| 动漫屋 | 5 | 章节列表容器由 `#chapterlistload > ul` 改为 `ul.detail-list-select > li > a.chapteritem`，更新选择器并保留旧结构兜底 | 1.0.5 → 1.0.6 |
 
 在 App 中使用时，源仓库地址请填：
 
