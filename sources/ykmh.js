@@ -29,15 +29,7 @@ var SOURCE = installSource(new (class extends MangaSource {
             title: '优酷漫画',
             baseUrl: 'https://m.ykmh.net/',
             hosts: ['m.ykmh.net'],
-            cidRegex: 'manhua/(\\w.+)',
-            // 默认关闭：全站 Cloudflare，需 WebView 渲染，默认不启用，用户按需开启
-            defaultEnable: false,
-            webConfig: {
-                search: { useWebParser: true, autoScroll: false, interactiveChallenge: true },
-                info: { useWebParser: true, autoScroll: false, interactiveChallenge: true },
-                chapter: { useWebParser: true, autoScroll: false, interactiveChallenge: true },
-                images: { useWebParser: true, autoScroll: false, interactiveChallenge: true }
-            }
+            cidRegex: 'manhua/(\\w.+)'
         });
     }
 
@@ -58,8 +50,11 @@ var SOURCE = installSource(new (class extends MangaSource {
             var titleNs = node.select('div.itemTxt > a');
             if (!titleNs.length) continue;
             var href = titleNs[0].href() || '';
+            // 详情页链接形如 /manhua/{cid}/，尾部带斜杠，需先去掉再取最后一段
+            var cidMatch = /\/manhua\/([^/]+)/.exec(href);
+            var cid = cidMatch ? cidMatch[1] : href.replace(/\/+$/, '').split('/').pop();
             list.push({
-                cid: href.substring(href.lastIndexOf('/') + 1),
+                cid: cid,
                 title: titleNs[0].text(),
                 cover: node.attr('div.itemImg > a > img', 'src'),
                 update: node.text('p.txtItme > span.date'),
