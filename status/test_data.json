@@ -1,0 +1,12 @@
+{
+    "defaults": {
+        "keyword": "漫画"
+    },
+    "sources": {
+        "26": {
+            "keyword": "海贼王",
+            "cid": "haizeiwang",
+            "note": "搜索「漫画」首条为短篇合集（无章节目录），改用海贼王长篇验证完整链路"
+        }
+    }
+}
