@@ -1,3 +1,19 @@
+## 关于本仓库
+
+本仓库 fork 自 [xyrlsz/xcimoc-js-sources](https://github.com/xyrlsz/xcimoc-js-sources)，
+保留原仓库全部源脚本，在此基础上做了以下修复：
+
+| 源 | type | 修复内容 | 版本 |
+|---|---|---|---|
+| 瓜子漫画 | 120 | 阅读页图片容器由 `.reader-images` 改为 `[data-reader-images]`，更新选择器并保留旧选择器兜底 | 1.0.2 → 1.0.3 |
+| 拷贝漫画 | 26 | 状态测试固定用海贼王 cid，避免短篇合集被误判为失效（未改源脚本） | — |
+| 漫画台 | 49 | 启用 WebView 渲染刷新图片 auth_key，parseImages 从渲染后 DOM 提取有效 URL | 1.0.1 → 1.0.2 |
+| 优酷漫画 | 91 | 修复搜索结果 cid 提取（链接尾部斜杠导致空 cid），移除过时的 Cloudflare WebView 配置 | 1.0.1 → 1.0.2 |
+
+在 App 中使用时，源仓库地址请填：
+
+https://raw.githubusercontent.com/ma19890106/xcimoc-js-sources/main
+
 # XCimoc 动态漫画源仓库
 
 XCimoc 的动态 JS 漫画源仓库。每个漫画源是一个独立的 `.js` 脚本（在 App 的
@@ -26,7 +42,7 @@ xcimoc-js-sources/
 1. 在 App「源管理」页右上角菜单中：
    - **源仓库地址**：填入 GitHub raw 根地址
      ```
-     https://raw.githubusercontent.com/xyrlsz/xcimoc-js-sources/main
+     https://raw.githubusercontent.com/ma19890106/xcimoc-js-sources/main
      ```
    - **更新源**：客户端会请求 `…/main/index.json` 与各源脚本，校验后入库
 2. 安装后源列表中会出现这些 JS 源；与内置源同 `type` 的 JS 源启用后**覆盖**内置实现
