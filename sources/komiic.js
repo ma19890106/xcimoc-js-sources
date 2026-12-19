@@ -1,15 +1,19 @@
 // 线路可从设置切换（komiic.com / komiic.cc）；网络不通时登录/查询会自动回退另一线路
 var KOMIIC_LINES = ['https://komiic.com', 'https://komiic.cc'];
-var baseUrl = (getSetting('line') === 'komiic.cc') ? KOMIIC_LINES[1] : KOMIIC_LINES[0];
+// 默认走 cc（国内可达）；仅当用户显式选 komiic.com 时才用 com
+var baseUrl = (getSetting('line') === 'komiic.com') ? KOMIIC_LINES[0] : KOMIIC_LINES[1];
 function otherBase() {
-    return baseUrl === KOMIIC_LINES[0] ? KOMIIC_LINES[1] : KOMIIC_LINES[0];
+    return baseUrl === KOMIIC_LINES[1] ? KOMIIC_LINES[0] : KOMIIC_LINES[1];
 }
 
-// API 返回的封面写死 public.komiic.com（Cloudflare），国内部分网络不可达会裂图。
-// public.komiic.cc 返回完全相同的图片（MD5 一致）且国内可达，统一改用 cc 域名。
+// API 返回的封面写死 public.komiic.com（Cloudflare，国内部分网络不可达）。
+// 封面域名跟随当前线路：cc 线路用 public.komiic.cc（两域名图片 MD5 一致），com 线路保持原样。
 function fixCover(url) {
     if (!url || typeof url !== 'string') return url;
-    return url.replace('//public.komiic.com/', '//public.komiic.cc/');
+    if (baseUrl === KOMIIC_LINES[1]) {
+        return url.replace('//public.komiic.com/', '//public.komiic.cc/');
+    }
+    return url;
 }
 
 const Q_SEARCH = 'query searchComicAndAuthorQuery($keyword: String!) {\n  searchComicsAndAuthors(keyword: $keyword) {\n    comics {\n      id title status year imageUrl\n      authors { id name __typename }\n      categories { id name __typename }\n      dateUpdated monthViews views favoriteCount lastBookUpdate lastChapterUpdate __typename\n    }\n    authors { id name chName enName wikiLink comicCount views __typename }\n    __typename\n  }\n}';
@@ -537,9 +541,9 @@ var SOURCE = installSource(new (class extends MangaSource {
     getSettings() {
         return [
             {
-                key: 'line', label: '线路', type: 'select', default: 'komiic.com', options: [
-                    { label: 'komiic.com', value: 'komiic.com' },
-                    { label: 'komiic.cc', value: 'komiic.cc' }
+                key: 'line', label: '线路', type: 'select', default: 'komiic.cc', options: [
+                    { label: 'komiic.cc（推荐）', value: 'komiic.cc' },
+                    { label: 'komiic.com', value: 'komiic.com' }
                 ]
             },
             { key: 'image_limit', label: '剩余可看页数', type: 'callback', buttonText: '查询剩余额度' }
