@@ -224,6 +224,13 @@
       "version": "1.0.1",
       "url": "sources/ciyuandao.js",
       "baseUrl": "http://ciyuandao.com"
+    },
+    {
+      "type": 127,
+      "title": "知音漫客",
+      "version": "1.0.0",
+      "url": "sources/zymk.js",
+      "baseUrl": "https://m.zymk.cn"
     }
   ]
 }

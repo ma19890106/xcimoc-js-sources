@@ -31,6 +31,12 @@
       "cid": "203185",
       "chapterPath": "all",
       "note": "Cosplay啦：图集站，整本=1章；分类有题材+排序两维度"
+    },
+    "127": {
+      "keyword": "元尊",
+      "cid": "1966",
+      "chapterPath": "1966/56585.html",
+      "note": "知音漫客：搜索/分类走API；章节DOM倒序已翻正序；图片从__cr.init拼装"
     }
   }
 }
