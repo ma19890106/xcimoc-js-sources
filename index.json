@@ -196,6 +196,13 @@
       "version": "1.0.4",
       "url": "sources/dongmanla.js",
       "baseUrl": "https://m.dongman.la"
+    },
+    {
+      "type": 123,
+      "title": "极速漫画",
+      "version": "1.0.0",
+      "url": "sources/jisumanhua.js",
+      "baseUrl": "https://m.1kkk.com"
     }
   ]
 }
