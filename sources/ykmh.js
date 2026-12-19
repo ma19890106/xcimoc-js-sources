@@ -3,6 +3,10 @@ const UA = 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like G
 // 对齐 Venera ykmh.js：章节页/图片阶段用 iPhone Safari UA（该 UA 下站点图片链路更稳）
 const IMG_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 14_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/14.0 Mobile/15E148 Safari/604.1';
 
+// 章节页 URL 缓存：getImagesRequest 时记下，parseImages 解包失败时用同步 fetch 重取一次。
+// 对齐 YY 1.0.13 的自恢复机制，消除偶发坏响应导致的「解析错误」提示。
+var lastImagesUrl = '';
+
 var SOURCE = installSource(new (class extends MangaSource {
     constructor() {
         super({
@@ -24,24 +28,30 @@ var SOURCE = installSource(new (class extends MangaSource {
 
     parseSearch(html, page) {
         var list = [];
-        var body = DOM(html);
-        var nodes = body.select('#update_list > div.UpdateList > div');
-        for (var i = 0; i < nodes.length; i++) {
-            var node = nodes[i];
-            var titleNs = node.select('div.itemTxt > a');
-            if (!titleNs.length) continue;
-            var href = titleNs[0].href() || '';
-            // 详情页链接形如 /manhua/{cid}/，尾部带斜杠，需先去掉再取最后一段
-            var cidMatch = /\/manhua\/([^/]+)/.exec(href);
-            var cid = cidMatch ? cidMatch[1] : href.replace(/\/+$/, '').split('/').pop();
-            list.push({
-                cid: cid,
-                title: titleNs[0].text(),
-                cover: node.attr('div.itemImg > a > img', 'src'),
-                update: node.text('p.txtItme > span.date'),
-                author: node.text('p > a')
-            });
-        }
+        // 兜底：CF 拦截页/坏响应时 DOM 节点缺失，逐项 try-catch 避免抛异常弹「解析错误」
+        try {
+            var body = DOM(html);
+            var nodes = body.select('#update_list > div.UpdateList > div');
+            for (var i = 0; i < nodes.length; i++) {
+                var node = nodes[i];
+                try {
+                    var titleNs = node.select('div.itemTxt > a');
+                    if (!titleNs.length) continue;
+                    var href = titleNs[0].href() || '';
+                    // 详情页链接形如 /manhua/{cid}/，尾部带斜杠，需先去掉再取最后一段
+                    var cidMatch = /\/manhua\/([^/]+)/.exec(href);
+                    var cid = cidMatch ? cidMatch[1] : href.replace(/\/+$/, '').split('/').pop();
+                    if (!cid) continue;
+                    list.push({
+                        cid: cid,
+                        title: titleNs[0].text(),
+                        cover: node.attr('div.itemImg > a > img', 'src'),
+                        update: node.text('p.txtItme > span.date'),
+                        author: node.text('p > a')
+                    });
+                } catch (e) { /* 单条异常，跳过 */ }
+            }
+        } catch (e) { /* 整体异常，返回已解析列表或空列表 */ }
         return list;
     }
 
@@ -112,14 +122,14 @@ var SOURCE = installSource(new (class extends MangaSource {
     }
 
     getImagesRequest(cid, path) {
+        lastImagesUrl = mHost + path;
         return {
-            url: mHost + path,
+            url: lastImagesUrl,
             headers: { referer: mHost + '/', 'user-agent': IMG_UA }
         };
     }
 
     parseImages(html) {
-        var list = [];
         // 对齐 Venera ykmh.js：相对路径一律拼主站 m.ykmh.net，不用 pageImage 里的 CF 图床域名
         // （图床域名是 Cloudflare，国内直连慢/易被拦；主站同域更快更稳）。
         function full(u) {
@@ -129,38 +139,51 @@ var SOURCE = installSource(new (class extends MangaSource {
             if (u.indexOf('//') === 0) return 'https:' + u;
             return mHost.replace(/\/$/, '') + (u.indexOf('/') === 0 ? u : '/' + u);
         }
-        // 第一层：var chapterImages = [...]
-        var m = /var chapterImages\s*=\s*(\[[\s\S]*?]);/.exec(html);
-        if (m) {
+        function extract(doc) {
+            var list = [];
             try {
-                var array = JSON.parse(m[1]);
-                for (var i = 0; i < array.length; i++) {
-                    var u = full(array[i]);
-                    if (u) list.push({ url: u, lazy: false });
+                // 第一层：var chapterImages = [...]
+                var m = /var chapterImages\s*=\s*(\[[\s\S]*?]);/.exec(doc);
+                if (m) {
+                    var array = JSON.parse(m[1]);
+                    for (var i = 0; i < array.length; i++) {
+                        var u = full(array[i]);
+                        if (u) list.push({ url: u, lazy: false });
+                    }
                 }
-            } catch (e) { /* 解包失败，走下一层 */ }
+                // 第二层：章节正文 img[src]，排除装饰图
+                if (!list.length) {
+                    var imgs = DOM(doc).select('div#_imageList > img, div.chapter-content img, .chapter-img-box img, #cp_img img, img.chapter-img');
+                    for (var j = 0; j < imgs.length; j++) {
+                        var src = imgs[j].attr('data-src') || imgs[j].attr('data-original') || imgs[j].src() || '';
+                        if (!src || /cover|avatar|logo|icon|banner|pageTip|default/i.test(src)) continue;
+                        var fu = full(src);
+                        if (fu) list.push({ url: fu, lazy: false });
+                    }
+                }
+                // 第三层：全页 img 兜底
+                if (!list.length) {
+                    var all = DOM(doc).select('img');
+                    for (var k = 0; k < all.length; k++) {
+                        var s = all[k].attr('data-src') || all[k].src() || '';
+                        if (!s || /cover|avatar|logo|icon|banner|pageTip|default/i.test(s)) continue;
+                        var f = full(s);
+                        if (f) list.push({ url: f, lazy: false });
+                    }
+                }
+            } catch (e) { /* 坏响应，交给外层重试 */ }
+            return list;
         }
-        // 第二层：章节正文 img[src]，排除封面/头像/logo 等装饰图
-        if (!list.length) {
-            var body = DOM(html);
-            var imgs = body.select('div#_imageList > img, div.chapter-content img, .chapter-img-box img, #cp_img img, img.chapter-img');
-            for (var j = 0; j < imgs.length; j++) {
-                var src = imgs[j].attr('data-src') || imgs[j].attr('data-original') || imgs[j].src() || '';
-                if (!src) continue;
-                if (/cover|avatar|logo|icon|banner|pageTip|default/i.test(src)) continue;
-                var fu = full(src);
-                if (fu) list.push({ url: fu, lazy: false });
-            }
-        }
-        // 第三层：全页 img 兜底（同样排除装饰图）
-        if (!list.length) {
-            var all = DOM(html).select('img');
-            for (var k = 0; k < all.length; k++) {
-                var s = all[k].attr('data-src') || all[k].src() || '';
-                if (!s || /cover|avatar|logo|icon|banner|pageTip|default/i.test(s)) continue;
-                var f = full(s);
-                if (f) list.push({ url: f, lazy: false });
-            }
+        var list = extract(html);
+        // 三层都没解出图片：章节页可能是偶发坏响应（CF 页/半截 HTML），
+        // 用缓存的章节页 URL 同步 fetch 重取一次再解包（脚本自恢复，无需手动刷新）。
+        if (!list.length && lastImagesUrl && lastImagesUrl.indexOf('http') === 0) {
+            try {
+                var retry = fetch(lastImagesUrl, { headers: { referer: mHost + '/', 'user-agent': IMG_UA } });
+                if (retry && retry.status === 200 && retry.body) {
+                    list = extract(retry.body);
+                }
+            } catch (e) { /* 重试失败，安全返回空列表 */ }
         }
         return list;
     }
