@@ -133,7 +133,6 @@ function refreshLogin() {
         cur.cookie = newCookie;
         if (exp !== -1) cur.exp = exp;
         setLogin(JSON.stringify(cur));
-        log('[komiic] token refreshed, exp=' + exp);
         return true;
     }
     return relogin();
@@ -164,7 +163,6 @@ function getImageLimitInfo() {
                     var usage = Math.max(data.getImageLimit.usage || 0, 0);
                     var remaining = Math.max(limit - usage, 0);
                     var logged = !!loginCookie();
-                    log('[limit] ok on ' + lines[i] + ' remaining=' + remaining);
                     return { success: true, message: (logged ? '已登录剩余可看 ' : '游客剩余可看 ') + remaining + ' 页', remaining: remaining };
                 }
             } catch (e) { /* ignore */ }
@@ -260,11 +258,9 @@ function fetchCategories() {
         if (res && res.status === 200 && res.body) {
             var list = parseAllCategory(res.body);
             if (list.length) {
-                log('[category] fetched ' + list.length + ' categories from ' + lines[i]);
                 return list;
             }
         }
-        log('[category] fetch failed on ' + lines[i] + ' status=' + (res ? res.status : 'null'));
     }
     return [];
 }
@@ -273,13 +269,11 @@ function fetchCategories() {
 function updateCategories() {
     var list = fetchCategories();
     if (!list.length) {
-        log('[category] update failed, keep stored categories');
         return false;
     }
     setSetting(CATEGORY_KEY, JSON.stringify(list));
     var now = Math.floor(Date.now() / 1000);
     setSetting(CATEGORY_TIME_KEY, String(now));
-    log('[category] stored ' + list.length + ' categories, updatedAt=' + now);
     return true;
 }
 
@@ -450,7 +444,6 @@ var SOURCE = installSource(new (class extends MangaSource {
             if (limitInfo && limitInfo.success && limitInfo.remaining <= 0) {
                 // 登录账号图片余额已用完，清空 cookie，以游客身份请求图片
                 cookie = '';
-                log('[komiic] 登录额度已用完，自动切换为游客请求');
             }
         }
         // ------------------------------------------
@@ -484,7 +477,6 @@ var SOURCE = installSource(new (class extends MangaSource {
     login(params) {
         var username = (params && params.account) || '';
         var password = (params && params.password) || '';
-        log('[login] account=' + username + ' hasPassword=' + (password ? 'yes' : 'no'));
         if (!username || !password) return { success: false, message: '请输入账号和密码' };
         var lines = [baseUrl];
         var alt = otherBase();
@@ -501,8 +493,6 @@ var SOURCE = installSource(new (class extends MangaSource {
                 },
                 body: JSON.stringify({ email: username, password: password })
             });
-            log('[login] try ' + lines[i] + ' status=' + (res ? res.status : 'null')
-                + ' setCookie=' + ((res && res.setCookie && res.setCookie.length) ? res.setCookie.length : 0));
             if (res && res.status === 200 && res.setCookie && res.setCookie.length > 0) {
                 var cookie = parseSetCookies(res.setCookie);
                 var exp = getExpFromJwt(cookie);
@@ -517,9 +507,7 @@ var SOURCE = installSource(new (class extends MangaSource {
                 setLogin(JSON.stringify(saved));
                 if (lines[i] !== baseUrl) {
                     setSetting('line', lines[i] === KOMIIC_LINES[1] ? 'komiic.cc' : 'komiic.com');
-                    log('[login] switched line to ' + lines[i]);
                 }
-                log('[login] success on ' + lines[i] + ', cookie len=' + cookie.length + ' exp=' + exp);
                 return { success: true, message: '登录成功' };
             }
             if (res && res.status) lastMsg = '登录失败(' + res.status + ')';
@@ -627,7 +615,6 @@ var SOURCE = installSource(new (class extends MangaSource {
             }
         }`;
 
-        log('[category] comicByCategories subject=' + (subject || '全部') + ' order=' + order + ' page=' + page);
         return {
             url: baseUrl + '/api/query',
             method: 'POST',
