@@ -1,26 +1,7 @@
 const mHost = 'https://m.ykmh.net/';
 const UA = 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36';
-// 对齐 Java 源 YKMH.imgBaseUrl：图片相对路径拼接的固定兜底域名
-const imgBaseUrl = 'https://fm.haotuyk.top';
-
-function extractDomainFromPageImage(html) {
-    var m = /var pageImage\s*=\s*"([^"]+)"/.exec(html);
-    if (m) {
-        try {
-            var u = new URL(m[1]);
-            return u.protocol + '//' + u.host;
-        } catch (e) { /* ignore */ }
-    }
-    return null;
-}
-
-function resolveUrl(baseDomain, url) {
-    if (!baseDomain) return url;
-    if (url.indexOf('http://') === 0 || url.indexOf('https://') === 0 || url.indexOf('//') === 0) {
-        return url;
-    }
-    return url.indexOf('/') === 0 ? baseDomain + url : baseDomain + '/' + url;
-}
+// 对齐 Venera ykmh.js：章节页/图片阶段用 iPhone Safari UA（该 UA 下站点图片链路更稳）
+const IMG_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 14_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/14.0 Mobile/15E148 Safari/604.1';
 
 var SOURCE = installSource(new (class extends MangaSource {
     constructor() {
@@ -133,31 +114,58 @@ var SOURCE = installSource(new (class extends MangaSource {
     getImagesRequest(cid, path) {
         return {
             url: mHost + path,
-            headers: { referer: mHost + '/', 'user-agent': UA }
+            headers: { referer: mHost + '/', 'user-agent': IMG_UA }
         };
     }
 
     parseImages(html) {
         var list = [];
-        // 对齐 Java 源 YKMH.parseImages：优先从 pageImage 动态提取域名，
-        // 失败时回退固定 imgBaseUrl，保证相对路径图片 URL 始终能拼完整
-        var baseDomain = extractDomainFromPageImage(html) || imgBaseUrl;
+        // 对齐 Venera ykmh.js：相对路径一律拼主站 m.ykmh.net，不用 pageImage 里的 CF 图床域名
+        // （图床域名是 Cloudflare，国内直连慢/易被拦；主站同域更快更稳）。
+        function full(u) {
+            u = String(u || '').trim();
+            if (!u) return '';
+            if (u.indexOf('http') === 0) return u;
+            if (u.indexOf('//') === 0) return 'https:' + u;
+            return mHost.replace(/\/$/, '') + (u.indexOf('/') === 0 ? u : '/' + u);
+        }
+        // 第一层：var chapterImages = [...]
         var m = /var chapterImages\s*=\s*(\[[\s\S]*?]);/.exec(html);
-        if (!m) return list;
-        try {
-            var array = JSON.parse(m[1]);
-            for (var i = 0; i < array.length; i++) {
-                var url = String(array[i]);
-                var fullUrl = url.indexOf('http') === 0 ? url : resolveUrl(baseDomain, url);
-                list.push({ url: fullUrl, lazy: false });
+        if (m) {
+            try {
+                var array = JSON.parse(m[1]);
+                for (var i = 0; i < array.length; i++) {
+                    var u = full(array[i]);
+                    if (u) list.push({ url: u, lazy: false });
+                }
+            } catch (e) { /* 解包失败，走下一层 */ }
+        }
+        // 第二层：章节正文 img[src]，排除封面/头像/logo 等装饰图
+        if (!list.length) {
+            var body = DOM(html);
+            var imgs = body.select('div#_imageList > img, div.chapter-content img, .chapter-img-box img, #cp_img img, img.chapter-img');
+            for (var j = 0; j < imgs.length; j++) {
+                var src = imgs[j].attr('data-src') || imgs[j].attr('data-original') || imgs[j].src() || '';
+                if (!src) continue;
+                if (/cover|avatar|logo|icon|banner|pageTip|default/i.test(src)) continue;
+                var fu = full(src);
+                if (fu) list.push({ url: fu, lazy: false });
             }
-        } catch (e) {
-            // ignore
+        }
+        // 第三层：全页 img 兜底（同样排除装饰图）
+        if (!list.length) {
+            var all = DOM(html).select('img');
+            for (var k = 0; k < all.length; k++) {
+                var s = all[k].attr('data-src') || all[k].src() || '';
+                if (!s || /cover|avatar|logo|icon|banner|pageTip|default/i.test(s)) continue;
+                var f = full(s);
+                if (f) list.push({ url: f, lazy: false });
+            }
         }
         return list;
     }
 
     getHeader() {
-        return { Referer: mHost + '/', 'user-agent': UA };
+        return { Referer: mHost + '/', 'user-agent': IMG_UA };
     }
 })());

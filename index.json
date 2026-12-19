@@ -74,7 +74,7 @@
     {
       "type": 91,
       "title": "优酷漫画",
-      "version": "1.0.3",
+      "version": "1.0.4",
       "url": "sources/ykmh.js",
       "baseUrl": "https://m.ykmh.net/"
     },
