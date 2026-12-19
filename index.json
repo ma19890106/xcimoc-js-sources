@@ -102,7 +102,7 @@
     {
       "type": 106,
       "title": "komiic",
-      "version": "1.2.5",
+      "version": "1.2.6",
       "url": "sources/komiic.js",
       "baseUrl": "https://komiic.com"
     },
@@ -123,7 +123,7 @@
     {
       "type": 111,
       "title": "YY漫画",
-      "version": "1.0.7",
+      "version": "1.0.8",
       "url": "sources/yymanhua.js",
       "baseUrl": "https://www.yymanhua.com"
     },
