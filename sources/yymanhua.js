@@ -51,12 +51,14 @@ var SOURCE = installSource(new (class extends MangaSource {
     }
 
     getCategories() {
+        // 站点分类 URL：/manga-list-{题材}-{状态}-{排序}-p{页}/
+        // 宿主只认 6 个固定占位符，这里用 subject=题材、progress=状态、order=排序。
+        // 站点无「地区」维度，所以只有三项（比动漫屋少一项）。
+        // allValue='0' 对三个维度通用：题材全部=0、状态全部=0、人氣排序=0。
         return {
             composite: true,
             pageSize: 12,
-            // 必须是完整 URL：宿主在 getCategoryRequest 异常时会拿 format 直接发请求，
-            // 相对路径无法被直接请求，会静默失败（点搜索无反应）。
-            format: baseUrl + '/manga-list-{subject}-0-0-p{page}/',
+            format: baseUrl + '/manga-list-{subject}-{progress}-{order}-p{page}/',
             allValue: '0',
             subject: [
                 { title: '全部', value: '0' },
@@ -69,6 +71,15 @@ var SOURCE = installSource(new (class extends MangaSource {
                 { title: '懸疑', value: '17' },
                 { title: '魔法', value: '15' },
                 { title: '運動', value: '34' }
+            ],
+            progress: [
+                { title: '全部', value: '0' },
+                { title: '連載中', value: '1' },
+                { title: '完結', value: '2' }
+            ],
+            order: [
+                { title: '人氣', value: '0' },
+                { title: '更新時間', value: '2' }
             ]
         };
     }
