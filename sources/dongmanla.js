@@ -76,21 +76,16 @@ var SOURCE = installSource(new (class extends MangaSource {
 
     // 分类：题材/地区/状态映射到站点路径，全部走 manhua/ 下固定分类
     getCategories() {
+        // 站点分类是单一路径（/manhua/japan/ 或 /manhua/class/32/），不支持多维度叠加。
+        // 这里把地区/状态/题材拆成三个独立下拉，但只有用户实际选择的那一个维度生效
+        // （其余维度为「全部」空串，脚本按优先级取第一个非空维度构造 URL）。
         return {
             composite: true,
             pageSize: 20,
-            format: baseUrl + '/manhua/{subject}/p{page}',
+            format: baseUrl + '/manhua/{subject}|{area}|{progress}|p{page}',
             allValue: '',
             subject: [
                 { title: '全部', value: '' },
-                { title: '日本', value: 'japan' },
-                { title: '国产', value: 'guochan' },
-                { title: '港台', value: 'hongkongtaiwan' },
-                { title: '欧美', value: 'oumei' },
-                { title: '韩漫', value: 'hanguo' },
-                { title: '其他地区', value: 'other' },
-                { title: '连载中', value: 'serial' },
-                { title: '已完结', value: 'finish' },
                 { title: '黑白漫', value: 'class/2191' },
                 { title: '复仇', value: 'class/2190' },
                 { title: '单女主', value: 'class/2189' },
@@ -191,20 +186,39 @@ var SOURCE = installSource(new (class extends MangaSource {
                 { title: '冒险', value: 'class/14' },
                 { title: '科幻', value: 'class/13' },
                 { title: '玄幻', value: 'class/12' }
+            ],
+            area: [
+                { title: '全部', value: '' },
+                { title: '日本', value: 'japan' },
+                { title: '国产', value: 'guochan' },
+                { title: '港台', value: 'hongkongtaiwan' },
+                { title: '欧美', value: 'oumei' },
+                { title: '韩漫', value: 'hanguo' },
+                { title: '其他', value: 'other' }
+            ],
+            progress: [
+                { title: '全部', value: '' },
+                { title: '连载中', value: 'serial' },
+                { title: '已完结', value: 'finish' }
             ]
         };
     }
 
     getCategoryRequest(format, page) {
-        // 站点分页规则：第1页为 /manhua/{subject}/，第2页起为 /manhua/{subject}/{page}.html
-        // 宿主渲染后的 format 形如 https://m.dongman.la/manhua/class/32/p1
+        // 宿主渲染后的 format：https://m.dongman.la/manhua/{subject}|{area}|{progress}|p{page}
+        // 站点不支持多维度叠加，取用户实际选择的第一个维度（其余「全部」为空串）。
         var f = String(format || '');
-        var m = /\/manhua\/(.+?)\/p(\d+)$/.exec(f);
-        var subject = m ? m[1] : '';
+        var m = /\/manhua\/(.*?)\|p(\d+)$/.exec(f);
+        var parts = m ? m[1].split('|') : ['', '', ''];
         var p = m ? parseInt(m[2], 10) : page;
-        // 空主题（全部）→ 最近更新列表
-        if (!subject || subject === '/') subject = 'serial';
-        var url = baseUrl + '/manhua/' + subject + '/' + (p > 1 ? p + '.html' : '');
+        var chosen = '';
+        for (var i = 0; i < parts.length; i++) {
+            if (parts[i] && parts[i].replace(/\s/g, '')) { chosen = parts[i].replace(/\s/g, ''); break; }
+        }
+        // 全空（全部）→ 最近更新；否则用选中维度的路径
+        if (!chosen) chosen = 'serial';
+        // 站点分页：第1页 /manhua/{path}/，第2页起 /manhua/{path}/{page}.html
+        var url = baseUrl + '/manhua/' + chosen + '/' + (p > 1 ? p + '.html' : '');
         return { url: url, headers: getHeaders() };
     }
 
