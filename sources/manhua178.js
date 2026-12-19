@@ -153,17 +153,28 @@ var SOURCE = installSource(new (class extends MangaSource {
         return {
             composite: true,
             pageSize: 50,
-            format: baseUrl + '/category/{subject}/',
-            subject: subject
+            // 组合顺序固定：/category/{题材}/end/{状态}/?page=N
+            // 题材在前、状态在后；状态在前（/category/end/1/2/）题材会被忽略。
+            // value 自带段名前缀，「全部」为空串，空段由 getCategoryRequest 省略。
+            format: baseUrl + '/category/{subject}{progress}/',
+            subject: subject,
+            progress: [
+                { title: '全部', value: '' },
+                { title: '连载中', value: 'end/0/' },
+                { title: '已完结', value: 'end/1/' }
+            ]
         };
     }
 
     getCategoryRequest(format, page) {
         var f = String(format || '');
-        var m = /\/category\/(\d*)\//.exec(f);
-        var id = m ? m[1] : '';
-        var path = id ? '/category/' + id + '/' : '/category/';
-        var url = baseUrl + path;
+        var sm = /\/category\/(\d*)/.exec(f);
+        var subject = sm ? sm[1] : '';
+        var pm = /end\/([01])/.exec(f);
+        var progress = pm ? 'end/' + pm[1] + '/' : '';
+        var url = baseUrl + '/category/';
+        if (subject) url += subject + '/';
+        if (progress) url += progress;
         var p = parseInt(page, 10);
         if (p > 1) url += '?page=' + p;
         return { url: url, headers: getHeaders() };
