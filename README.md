@@ -17,6 +17,13 @@
 
 https://raw.githubusercontent.com/ma19890106/xcimoc-js-sources/main
 
+> **国内直连（无代理）更新失败？** `raw.githubusercontent.com` 在大陆直连经常不通，
+> 改用 CDN 镜像即可（内容与上面完全一致）：
+> `https://cdn.jsdelivr.net/gh/ma19890106/xcimoc-js-sources@main`
+>
+> 注意：jsdelivr 有缓存，刚推送的新版本可能要等几分钟才同步；若更新后版本号没变，
+> 过几分钟再更新一次即可。
+
 # XCimoc 动态漫画源仓库
 
 XCimoc 的动态 JS 漫画源仓库。每个漫画源是一个独立的 `.js` 脚本（在 App 的
