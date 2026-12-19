@@ -45,7 +45,17 @@ var SOURCE = installSource(new (class extends MangaSource {
 
     getSearchRequest(keyword, page) {
         var url = 'https://www.mangabz.com/search?title=' + encodeURIComponent(keyword) + '&page=' + page;
-        return { url: url };
+        // 站点套 Cloudflare，补齐浏览器请求头 + 禁缓存，尝试绕过对裸 OkHttp 请求的拦截
+        return {
+            url: url,
+            headers: {
+                'User-Agent': 'Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36',
+                'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
+                'Accept-Language': 'zh-CN,zh;q=0.9,en;q=0.8',
+                'Cache-Control': 'no-cache',
+                'Referer': 'https://www.mangabz.com/'
+            }
+        };
     }
 
     parseSearch(html, page) {
