@@ -259,14 +259,20 @@ var SOURCE = installSource(new (class extends MangaSource {
             var href = a[0].href();
             var title = a[0].text();
             if (!href || !title) continue;
-            if (href.indexOf('http') !== 0) {
+            var cid = (comicJson && comicJson.cid) ? String(comicJson.cid).replace(/[^0-9]/g, '') : '';
+            if (href.indexOf('http') === 0) {
+                // 绝对 URL：去掉域名与 cid 前缀，只留相对 path 供 getImagesRequest 拼接
+                out.push({ title: title, path: href.replace(baseUrl, '').replace(/^\/+/, '') });
+            } else {
                 if (href.indexOf('./') === 0) href = href.slice(2);
-                href = baseUrl + (href.charAt(0) === '/' ? href : '/' + href);
+                href = href.replace(/^\/+/, '');
+                // 站点 href 是「56585.html」这种缺 cid 的裸文件名，必须补上 /<cid>/，
+                // 否则 getImagesRequest 拼成 /56585.html 会 404（App 打开章节报解析错误）。
+                if (href.indexOf('/') < 0 && cid) href = cid + '/' + href;
+                out.push({ title: title, path: href });
             }
-            out.push({ title: title, path: href.replace(baseUrl, '').replace(/^\/+/, '') });
         }
-        // 站点 DOM 是倒序（最新在前），翻转成阅读顺序（第1话在前）
-        out.reverse();
+        // 站点 DOM 本来就是最新在前（倒序），保持原样输出，不翻转。
         return out;
     }
 

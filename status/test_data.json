@@ -35,8 +35,8 @@
     "127": {
       "keyword": "元尊",
       "cid": "1966",
-      "chapterPath": "1966/56585.html",
-      "note": "知音漫客：搜索/分类走API；章节DOM倒序已翻正序；图片从__cr.init拼装"
+      "chapterPath": "1966/444164.html",
+      "note": "知音漫客：章节path必须带cid前缀(1966/xxx.html)，否则404；已改倒序最新在前"
     },
     "128": {
       "keyword": "爸妈来自二次元",
