@@ -189,6 +189,13 @@
       "version": "1.1.0",
       "url": "sources/vomicmh.js",
       "baseUrl": "https://www.vomicmh.com"
+    },
+    {
+      "type": 122,
+      "title": "动漫啦",
+      "version": "1.0.0",
+      "url": "sources/dongmanla.js",
+      "baseUrl": "https://m.dongman.la"
     }
   ]
 }
