@@ -228,8 +228,14 @@ var SOURCE = installSource(new (class extends MangaSource {
     parseChapter(html, comicJson) {
         var cid = comicJson && comicJson.cid ? comicJson.cid : '';
         var m = /(\d+)/.exec(String(cid));
-        if (!m) return [];
-        cid = m[1];
+        if (!m) {
+            // 宿主传来的 comicJson 可能缺 cid，从详情页内联 JS（applink / id:283）兜底。
+            var hm = /content=(\d+)|id:(\d+)|comic-(\d+)\.html/.exec(String(html || ''));
+            if (hm) cid = hm[1] || hm[2] || hm[3] || '';
+            else return [];
+        } else {
+            cid = m[1];
+        }
         var out = [];
         var seen = {};
         // 每页 5 条，一批抓 8 页，循环到某页不足 5 条为止。
@@ -266,6 +272,9 @@ var SOURCE = installSource(new (class extends MangaSource {
             if (done) break;
             start += 8;
         }
+        // 统一倒序（最新在前）：接口 sort=1 返回正序（第1话在前），抓完后翻转。
+        out.reverse();
+        if (!out.length) log('[chapter] 漫漫漫画: 未抓到章节，可能是 fetch 在宿主不可用或请求超时 cid=' + cid);
         return out;
     }
 

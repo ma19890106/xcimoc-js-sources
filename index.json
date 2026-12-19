@@ -235,7 +235,7 @@
     {
       "type": 128,
       "title": "漫漫漫画",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "url": "sources/manman.js",
       "baseUrl": "https://m.manmanapp.com"
     }

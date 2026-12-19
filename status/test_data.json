@@ -42,7 +42,7 @@
       "keyword": "爸妈来自二次元",
       "cid": "283",
       "chapterPath": "2994",
-      "note": "漫漫漫画：搜索/分类第1页HTML、第2页起POST JSON；章节目录靠POST接口分页抓；图片在ul.cartoon"
+      "note": "漫漫漫画：章节靠POST分页抓，parseChapter从html兜底cid；已改倒序最新在前；分类21个=站点全部"
     }
   }
 }
