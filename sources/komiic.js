@@ -592,7 +592,8 @@ var SOURCE = installSource(new (class extends MangaSource {
         var pagination = {
             limit: 30,
             offset: (page - 1) * 30,
-            orderBy: order,
+            // GraphQL 的 orderBy 是 OrderBy 枚举，不接受空串；"全部"时回退到默认排序
+            orderBy: order || 'DATE_UPDATED',
             asc: false,
             status: progress
         };
