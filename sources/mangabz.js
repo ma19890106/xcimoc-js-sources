@@ -45,12 +45,10 @@ var SOURCE = installSource(new (class extends MangaSource {
 
     getSearchRequest(keyword, page) {
         var url = 'https://www.mangabz.com/search?title=' + encodeURIComponent(keyword) + '&page=' + page;
-        showToast('[诊断]MangaBZ kw=' + keyword + ' page=' + page + ' url=' + url);
         return { url: url };
     }
 
     parseSearch(html, page) {
-        showToast('[诊断]MangaBZ parseSearch len=' + (html ? html.length : 0) + ' 命中manga-item=' + (html && html.indexOf('manga-item') >= 0));
         var list = [];
         var body = DOM(html);
         // 站点 2026 改版：列表项类名 .mh-item → .manga-item，
