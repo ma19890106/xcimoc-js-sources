@@ -203,6 +203,13 @@
       "version": "1.0.3",
       "url": "sources/jisumanhua.js",
       "baseUrl": "https://m.1kkk.com"
+    },
+    {
+      "type": 124,
+      "title": "看漫画",
+      "version": "1.0.0",
+      "url": "sources/kanman.js",
+      "baseUrl": "https://m.kanman.com"
     }
   ]
 }
