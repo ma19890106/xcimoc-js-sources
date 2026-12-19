@@ -651,6 +651,7 @@ var SOURCE = installSource(new (class extends MangaSource {
 
     parseCategory(html, page) {
         var list = [];
+        showToast('[诊断]komiic收到响应 len=' + (html ? html.length : 0));
         try {
             var data = JSON.parse(html).data || {};
             var comics = data.comicByCategories || [];
@@ -663,6 +664,7 @@ var SOURCE = installSource(new (class extends MangaSource {
                 });
             }
         } catch (e) {
+            showToast('[诊断]komiic解析异常 ' + (e && e.message ? e.message : e));
             return list;
         }
         return list;

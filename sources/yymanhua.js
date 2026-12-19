@@ -85,7 +85,7 @@ var SOURCE = installSource(new (class extends MangaSource {
         var list = [];
         var body = DOM(html);
         var nodes = body.select('ul.mh-list > li');
-        showToast('[诊断]YY解析到 ' + nodes.length + ' 个节点');
+        showToast('[诊断]YY收到响应 len=' + (html ? html.length : 0) + ' 节点=' + nodes.length);
         for (var i = 0; i < nodes.length; i++) {
             var node = nodes[i];
             var href = node.href('h2.title > a') || node.href('a') || '';
