@@ -263,6 +263,23 @@ var SOURCE = installSource(new (class extends MangaSource {
             author = (body.text('.detail-main-info-author') || '').replace(/^作者[:：]\s*/, '');
         }
 
+        // 站点对部分漫画（海贼王、一拳超人等）版权下架：页面不渲染目录，
+        // 而是插入跳转第三方搜漫的脚本。这几个标记正常页都没有，命中即给出明确提示。
+        var rawHtml = String(html || '');
+        if (rawHtml.indexOf('不再提供') >= 0 || rawHtml.indexOf('hisoman') >= 0 ||
+            rawHtml.indexOf('全网搜索') >= 0) {
+            return {
+                title: title,
+                cover: body.src('.detail-main-cover img') || null,
+                intro: '【本站已下架，请全网搜索】',
+                status: null,
+                update: null,
+                finish: true,
+                author: null,
+                tags: []
+            };
+        }
+
         // 简介：页面上有完整版与折叠版两个 p.detail-desc，取最长的
         var intro = '';
         var descs = body.select('p.detail-desc');
