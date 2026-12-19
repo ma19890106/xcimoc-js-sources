@@ -231,13 +231,6 @@
       "version": "1.0.1",
       "url": "sources/zymk.js",
       "baseUrl": "https://m.zymk.cn"
-    },
-    {
-      "type": 128,
-      "title": "漫漫漫画",
-      "version": "1.0.2",
-      "url": "sources/manman.js",
-      "baseUrl": "https://m.manmanapp.com"
     }
   ]
 }

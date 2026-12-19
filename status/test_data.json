@@ -37,12 +37,6 @@
       "cid": "1966",
       "chapterPath": "1966/444164.html",
       "note": "知音漫客：章节path必须带cid前缀(1966/xxx.html)，否则404；已改倒序最新在前"
-    },
-    "128": {
-      "keyword": "爸妈来自二次元",
-      "cid": "283",
-      "chapterPath": "2994",
-      "note": "漫漫漫画：章节靠POST分页抓，parseChapter从html兜底cid；已改倒序最新在前；分类21个=站点全部"
     }
   }
 }
