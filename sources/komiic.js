@@ -585,21 +585,10 @@ var SOURCE = installSource(new (class extends MangaSource {
     }
 
     getCategoryRequest(format, page) {
-        // format 由宿主渲染后传入。旧版宿主可能改变引号/转义，导致 JSON.parse 抛异常——
-        // 一旦这里抛异常，宿主会回退成「把 format 直接当 URL 发」，必然失败且界面无任何反馈。
-        // 因此：先试 JSON.parse，失败再用正则从渲染串里提取，绝不抛异常。
-        var raw = String(format || '');
-        var opts = {};
-        try { opts = JSON.parse(raw); } catch (e) { opts = {}; }
-        function pick(key) {
-            var v = opts[key];
-            if (v !== undefined && v !== null) return String(v);
-            var m = new RegExp('["\']?' + key + '["\']?\\s*:\\s*["\']?([^",\'}\\s]*)').exec(raw);
-            return m ? m[1] : '';
-        }
-        var subject = pick('subject');
-        var progress = pick('progress');
-        var order = pick('order');
+        var opts = JSON.parse(format || '{}');
+        var subject = opts.subject || '';
+        var progress = opts.progress || '';
+        var order = opts.order || '';
         var pagination = {
             limit: 30,
             offset: (page - 1) * 30,
