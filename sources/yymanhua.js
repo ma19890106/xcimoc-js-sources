@@ -77,6 +77,7 @@ var SOURCE = installSource(new (class extends MangaSource {
         // format 现在是完整 URL；保留相对路径兜底，兼容旧版宿主缓存的 format
         var f = String(format || '');
         var url = f.indexOf('http') === 0 ? f : baseUrl + '/' + f.replace(/^\//, '');
+        showToast('[诊断]YY分类请求已触发 url=' + url);
         return { url: url, headers: getHeaders() };
     }
 
@@ -84,6 +85,7 @@ var SOURCE = installSource(new (class extends MangaSource {
         var list = [];
         var body = DOM(html);
         var nodes = body.select('ul.mh-list > li');
+        showToast('[诊断]YY解析到 ' + nodes.length + ' 个节点');
         for (var i = 0; i < nodes.length; i++) {
             var node = nodes[i];
             var href = node.href('h2.title > a') || node.href('a') || '';

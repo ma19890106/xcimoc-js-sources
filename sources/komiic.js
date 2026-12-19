@@ -600,6 +600,7 @@ var SOURCE = installSource(new (class extends MangaSource {
         var subject = pick('subject');
         var progress = pick('progress');
         var order = pick('order');
+        showToast('[诊断]komiic分类请求已触发 subject=' + (subject || '全部'));
         var pagination = {
             limit: 30,
             offset: (page - 1) * 30,
@@ -653,6 +654,7 @@ var SOURCE = installSource(new (class extends MangaSource {
         try {
             var data = JSON.parse(html).data || {};
             var comics = data.comicByCategories || [];
+            showToast('[诊断]komiic解析到 ' + comics.length + ' 条');
             for (var i = 0; i < comics.length; i++) {
                 list.push({
                     cid: comics[i].id,
