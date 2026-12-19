@@ -7,6 +7,51 @@ const IMG_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 14_0 like Mac OS X) AppleWebK
 // 对齐 YY 1.0.13 的自恢复机制，消除偶发坏响应导致的「解析错误」提示。
 var lastImagesUrl = '';
 
+// CF cookie 持久化：对齐 Venera —— 过验证后 cf_clearance 绑定 UA，
+// 后续请求必须带同一个 cookie + 同一个 UA 才能免挑战。存到 setState（按源隔离、跨调用持久）。
+var CF_COOKIE_KEY = 'ykmh_cf_cookie';
+var CF_UA_KEY = 'ykmh_cf_ua';
+
+// 从 setCookie 数组里提取 cf_clearance（也可能有 __cf_bm 等，一起收）
+function collectCfCookie(setCookieArr) {
+    var parts = [];
+    if (!setCookieArr || !setCookieArr.length) return '';
+    for (var i = 0; i < setCookieArr.length; i++) {
+        var h = String(setCookieArr[i] || '');
+        var nv = h.split(';')[0].trim();
+        var eq = nv.indexOf('=');
+        if (eq <= 0) continue;
+        var k = nv.substring(0, eq).trim();
+        if (/^(cf_clearance|__cf_bm|_cfuvid)$/.test(k)) parts.push(nv);
+    }
+    return parts.join('; ');
+}
+
+// 带上已保存的 CF cookie + 对应 UA（对齐 Venera：cookie 与 UA 必须配套）。
+function cfHeaders() {
+    var h = { referer: mHost + '/', 'user-agent': IMG_UA };
+    var ck = getState(CF_COOKIE_KEY, '');
+    var savedUa = getState(CF_UA_KEY, '');
+    if (ck) {
+        h['cookie'] = ck;
+        // cf_clearance 绑定 UA，必须用保存时那个 UA
+        if (savedUa) h['user-agent'] = savedUa;
+    }
+    return h;
+}
+
+// 从一次响应里尝试保存 CF cookie（若响应给了的话）
+function saveCfCookie(resp) {
+    if (!resp || !resp.setCookie || !resp.setCookie.length) return;
+    var ck = collectCfCookie(resp.setCookie);
+    if (ck) {
+        setState(CF_COOKIE_KEY, ck);
+        setState(CF_UA_KEY, (resp && resp._ua) || IMG_UA);
+        return ck;
+    }
+    return;
+}
+
 var SOURCE = installSource(new (class extends MangaSource {
     constructor() {
         super({
@@ -123,10 +168,8 @@ var SOURCE = installSource(new (class extends MangaSource {
 
     getImagesRequest(cid, path) {
         lastImagesUrl = mHost + path;
-        return {
-            url: lastImagesUrl,
-            headers: { referer: mHost + '/', 'user-agent': IMG_UA }
-        };
+        // 带上已保存的 CF cookie + 配套 UA（有则免挑战，无则等同原来）
+        return { url: lastImagesUrl, headers: cfHeaders() };
     }
 
     parseImages(html) {
@@ -184,7 +227,13 @@ var SOURCE = installSource(new (class extends MangaSource {
             || (s.indexOf('chapterImages') < 0 && s.indexOf('<img') < 0);
         if (!list.length && looksBad && lastImagesUrl && lastImagesUrl.indexOf('http') === 0) {
             try {
-                var retry = fetch(lastImagesUrl, { headers: { referer: mHost + '/', 'user-agent': IMG_UA } });
+                var retryHeaders = cfHeaders();
+                var retry = fetch(lastImagesUrl, { headers: retryHeaders });
+                // 这次响应若带 CF cookie（过验证），存下来供后续章节免挑战复用
+                if (retry) {
+                    retry._ua = retryHeaders['user-agent'];
+                    saveCfCookie(retry);
+                }
                 if (retry && retry.status === 200 && retry.body) {
                     list = extract(retry.body);
                 }
