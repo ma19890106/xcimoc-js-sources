@@ -37,6 +37,12 @@
       "cid": "1966",
       "chapterPath": "1966/56585.html",
       "note": "知音漫客：搜索/分类走API；章节DOM倒序已翻正序；图片从__cr.init拼装"
+    },
+    "128": {
+      "keyword": "爸妈来自二次元",
+      "cid": "283",
+      "chapterPath": "2994",
+      "note": "漫漫漫画：搜索/分类第1页HTML、第2页起POST JSON；章节目录靠POST接口分页抓；图片在ul.cartoon"
     }
   }
 }
