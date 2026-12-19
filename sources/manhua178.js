@@ -7,15 +7,24 @@
 //  3. 图片在章节页 <img class="lazy" data-original="http://content.mkzcdn.com/...">，
 //     URL 自带 auth_key。**老书（2022 年前抓取）auth_key 已过期，CDN 固定 403，
 //     站点自身也打不开**；新书（auth_key 是 2026 年）正常。
-//  4. 老书判定：auth_key 是 10 位秒级时间戳，早于 2024-01-01（1704067200）即视为
-//     图片已失效，parseImages 返回空并在简介/章节页给出「图片已丢失，请全网搜索」。
+//  4. 图片失效判定：auth_key 是章节页生成时的静态签名（10 位秒级时间戳），有有限时效；
+//     实测当天生成的可用、6 天前的 403，且站点缓存章节页、刷新拿不到新 key。
+//     超过 48 小时即视为失效，parseImages 返回空并在简介给出「图片已丢失，请全网搜索」。
 //  5. 图片 CDN 对 Referer 不敏感（带/不带都可），实测新书 18/18 全 200。
 var baseUrl = 'https://www.patternrecognition.cn';
 var mobileUA = 'Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36';
 var LOST_IMG_TIP = '【图片已丢失，请全网搜索】';
 
-// auth_key 早于此时间戳（2024-01-01）视为过期失效
-var AUTH_KEY_MIN = 1704067200;
+// auth_key 是章节页生成时的静态签名，实测有有限时效：
+// 当天生成的可用（book/5000 的 key 9 小时后仍 200），6 天前的已 403（book/2）。
+// 阈值取 48 小时：超过即视为图片已失效（站点自身也打不开，刷新也拿不到新 key）。
+var AUTH_KEY_MAX_AGE = 48 * 3600;
+
+function authExpired(authKey) {
+    if (!(authKey > 0)) return false;
+    var nowSec = Math.floor(Date.now() / 1000);
+    return (nowSec - authKey) > AUTH_KEY_MAX_AGE;
+}
 
 function getHeaders(referer) {
     return {
@@ -201,7 +210,7 @@ var SOURCE = installSource(new (class extends MangaSource {
                     var probe = fetch(baseUrl + firstHref, { headers: getHeaders(this.getUrl(cid)) });
                     if (probe && probe.body) {
                         var ak = /auth_key=(\d+)/.exec(probe.body);
-                        if (ak && parseInt(ak[1], 10) < AUTH_KEY_MIN) {
+                        if (ak && authExpired(parseInt(ak[1], 10))) {
                             introOut = LOST_IMG_TIP + (intro ? '\n' + intro : '');
                         }
                     }
@@ -257,9 +266,9 @@ var SOURCE = installSource(new (class extends MangaSource {
             log('[images] 178漫画网: 未解出图片 path=' + ((chapterJson && chapterJson.path) || ''));
             return [];
         }
-        // 老书：auth_key 过期（2024 年前），图片 CDN 固定 403，站点自身也打不开。
-        if (r.authKey > 0 && r.authKey < AUTH_KEY_MIN) {
-            log('[images] 178漫画网: 老书图片 auth_key 已过期，' + LOST_IMG_TIP +
+        // auth_key 过期（超过 48 小时）：图片 CDN 固定 403，站点自身也打不开，刷新无效。
+        if (authExpired(r.authKey)) {
+            log('[images] 178漫画网: 图片 auth_key 已过期，' + LOST_IMG_TIP +
                 ' path=' + ((chapterJson && chapterJson.path) || ''));
             return [];
         }

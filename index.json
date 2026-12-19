@@ -207,14 +207,14 @@
     {
       "type": 124,
       "title": "看漫画",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "url": "sources/kanman.js",
       "baseUrl": "https://m.kanman.com"
     },
     {
       "type": 125,
       "title": "178漫画网",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "url": "sources/manhua178.js",
       "baseUrl": "https://www.patternrecognition.cn"
     }

@@ -83,8 +83,8 @@ var CATEGORIES = [
     ['都市', 'dushi'], ['冒险', 'maoxian'], ['生活', 'shenghuo'], ['漫改', 'mangai'],
     ['霸总', 'bazong'], ['神魔', 'shenmo'], ['武侠', 'wuxia'], ['科幻', 'kehuan'],
     ['游戏', 'youxi'], ['动作', 'dongzuo'], ['悬疑', 'xuanyi'], ['战争', 'zhanzhen'],
-    ['历史', 'lishi'], ['萝莉', 'luoli'], ['连载', 'lianzai'], ['完结', 'wanjie'],
-    ['精品', 'jingpin']
+    ['历史', 'lishi'], ['萝莉', 'luoli'], ['社会', 'shehui'], ['连载', 'lianzai'],
+    ['完结', 'wanjie'], ['精品', 'jingpin']
 ];
 
 // 从章节页内联 JSON 里解出 chapter_img_list
@@ -164,22 +164,33 @@ var SOURCE = installSource(new (class extends MangaSource {
         return {
             composite: true,
             pageSize: 30,
-            format: baseUrl + '/api/getsortlist/?orderby=click&search_key=&comic_sort={subject}&size=30&page={page}',
-            subject: subject
+            // 站点有题材(comic_sort)与排序(orderby)两个维度；地区类虽在网页上有链接，
+            // 但 API 实测全部返回 0 条，故不做地区维度。
+            format: baseUrl + '/api/getsortlist/?orderby={order}&search_key=&comic_sort={subject}&size=30&page={page}',
+            subject: subject,
+            order: [
+                { title: '人气', value: 'click' },
+                { title: '更新', value: 'date' },
+                { title: '收藏', value: 'shoucang' },
+                { title: '评分', value: 'score' }
+            ]
         };
     }
 
-    // 分类 format 是 query string，宿主直接渲染即可；无需重建，但补一个兜底防止
-    // 宿主把空值拼成 comic_sort=& 之外的形式。
+    // 分类 format 是 query string，宿主直接渲染即可；这里重建一次，防止空值
+    // 拼成 orderby=&comic_sort=& 这类非法参数。
     getCategoryRequest(format, page) {
         var f = String(format || '');
-        var m = /comic_sort=([^&]*)/.exec(f);
-        var sort = m ? m[1] : '';
+        var sm = /comic_sort=([^&]*)/.exec(f);
+        var sort = sm ? sm[1] : '';
+        var om = /orderby=([^&]*)/.exec(f);
+        var order = om && om[1] ? om[1] : 'click';
         var pm = /page=(\d+)/.exec(f);
         var p = pm ? parseInt(pm[1], 10) : parseInt(page, 10);
         if (!(p >= 1)) p = 1;
         return {
-            url: baseUrl + '/api/getsortlist/?orderby=click&search_key=&comic_sort=' + sort +
+            url: baseUrl + '/api/getsortlist/?orderby=' + encodeURIComponent(order) +
+                '&search_key=&comic_sort=' + encodeURIComponent(sort) +
                 '&size=30&page=' + p,
             headers: apiHeaders()
         };
