@@ -79,7 +79,7 @@ var SOURCE = installSource(new (class extends MangaSource {
         return {
             composite: true,
             pageSize: 20,
-            format: baseUrl + '/manhua/{subject}-p{page}/',
+            format: baseUrl + '/manhua/{subject}/p{page}',
             allValue: '',
             subject: [
                 { title: '全部', value: '' },
@@ -123,12 +123,15 @@ var SOURCE = installSource(new (class extends MangaSource {
     }
 
     getCategoryRequest(format, page) {
-        // format 已由宿主替换 {subject}/{page}。全部时 subject 为空 → 用最近更新列表
+        // 站点分页规则：第1页为 /manhua/{subject}/，第2页起为 /manhua/{subject}/{page}.html
+        // 宿主渲染后的 format 形如 https://m.dongman.la/manhua/class/32/p1
         var f = String(format || '');
-        var url = f.replace(/\/manhua\/-p/, '/manhua/serial-p'); // 兜底：空主题
-        if (f.indexOf('/manhua/-p') === 0 || f.indexOf(baseUrl + '/manhua/-p') === 0) {
-            url = baseUrl + '/manhua/serial/' + (page > 1 ? 'p' + page + '/' : '');
-        }
+        var m = /\/manhua\/(.+?)\/p(\d+)$/.exec(f);
+        var subject = m ? m[1] : '';
+        var p = m ? parseInt(m[2], 10) : page;
+        // 空主题（全部）→ 最近更新列表
+        if (!subject || subject === '/') subject = 'serial';
+        var url = baseUrl + '/manhua/' + subject + '/' + (p > 1 ? p + '.html' : '');
         return { url: url, headers: getHeaders() };
     }
 
