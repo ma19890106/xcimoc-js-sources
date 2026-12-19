@@ -1,4 +1,4 @@
-// Cosplay啦 / 次元岛（ciyuandao.com）——2026-12 实测。
+// 次元岛（ciyuandao.com，原 Cosplay啦）——2026-12 实测。
 //
 // 关键实测结论（参考 Venera 源 ciyuandao.js，按当前页面重写）：
 //  1. 站点标题已改名「次元岛」，但域名仍是 ciyuandao.com，页面结构未变。
@@ -62,7 +62,7 @@ var SOURCE = installSource(new (class extends MangaSource {
     constructor() {
         super({
             type: 126,
-            title: 'Cosplay啦',
+            title: '次元岛',
             baseUrl: baseUrl,
             hosts: ['ciyuandao.com', 'img.ciyuandao.com'],
             cidRegex: '/photo/show/(\\d+)'
@@ -241,7 +241,7 @@ var SOURCE = installSource(new (class extends MangaSource {
         for (var i = 0; i < urls.length; i++) {
             list.push({ url: urls[i], lazy: false, headers: imageHeaders() });
         }
-        if (!list.length) log('[images] Cosplay啦: 未解出图片 cid=' + ((chapterJson && chapterJson.cid) || ''));
+        if (!list.length) log('[images] 次元岛: 未解出图片 cid=' + ((chapterJson && chapterJson.cid) || ''));
         return list;
     }
 
