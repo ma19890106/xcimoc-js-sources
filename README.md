@@ -21,7 +21,10 @@ https://raw.githubusercontent.com/ma19890106/xcimoc-js-sources/main
 > 改用 CDN 镜像即可（内容与上面完全一致）：
 > `https://cdn.jsdelivr.net/gh/ma19890106/xcimoc-js-sources@main`
 >
-> 注意：jsdelivr 有缓存，刚推送的新版本可能要等几分钟才同步；若更新后版本号没变，
+> **注意：不要用 `fastly.jsdelivr.net`** —— 它是独立缓存节点，会长期卡在旧版清单，
+> 导致新源/新版本一直拉不到。只认 `cdn.jsdelivr.net`（不带 fastly 前缀）。
+>
+> jsdelivr 有缓存，刚推送的新版本可能要等几分钟才同步；若更新后版本号没变，
 > 过几分钟再更新一次即可。
 
 # XCimoc 动态漫画源仓库
