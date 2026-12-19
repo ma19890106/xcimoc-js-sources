@@ -294,12 +294,18 @@ var SOURCE = installSource(new (class extends MangaSource {
         var nodes = body.select('ul.cartoon li img');
         var list = [];
         for (var i = 0; i < nodes.length; i++) {
-            var u = fullUrl(nodes[i].attr('data-original') || nodes[i].src());
+            var raw = nodes[i].attr('data-original') || nodes[i].src() || '';
+            // 付费章节：站点只放一张 /images/pay_end.jpg 占位图，不是真图。
+            // 必须识别并丢弃，否则 App 会拿这张 1x1 占位图当图片导致「解析错误」。
+            if (raw.indexOf('pay_end') >= 0) continue;
+            var u = fullUrl(raw);
             if (!u || u.indexOf('http') !== 0) continue;
             list.push({ url: u, lazy: false, headers: imageHeaders() });
         }
-        if (!list.length) log('[images] 漫漫漫画: 未解出图片（可能付费章节）path=' +
-            ((chapterJson && chapterJson.path) || ''));
+        if (!list.length) {
+            log('[images] 漫漫漫画: 该章节为付费章节（需 App 内购买），脚本无法绕过 path=' +
+                ((chapterJson && chapterJson.path) || ''));
+        }
         return list;
     }
 
