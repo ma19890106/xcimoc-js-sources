@@ -177,10 +177,26 @@ var SOURCE = installSource(new (class extends MangaSource {
     }
 
     parseLazy(html, url) {
-        var result = evalDecrypt(html);
-        if (result !== undefined && result !== null) {
-            return String(result).split(',')[0];
+        // 章节图片接口偶发返回异常内容（CF 挑战页/错误 HTML/半截响应），
+        // 直接 eval 会抛异常导致 App 报「解析错误」。用带 try-catch 的
+        // evalDecryptVar 并加结果校验：解不出 http 图片 URL 就返回 null，
+        // 让 App 显示无图/重试，而不是整页崩溃。刷新重新请求即可恢复。
+        var result;
+        try {
+            result = evalDecryptVar(html, '');
+        } catch (e) {
+            log('[lazy] YY漫画: eval解包异常，响应可能被拦截 path=' + String(url || '').slice(0, 80));
+            return null;
         }
-        return null;
+        if (!result) {
+            log('[lazy] YY漫画: 解包为空，响应可能被拦截 path=' + String(url || '').slice(0, 80));
+            return null;
+        }
+        var imageUrl = String(result).split(',')[0].trim();
+        if (imageUrl.indexOf('http') !== 0) {
+            log('[lazy] YY漫画: 解包结果非图片URL ' + imageUrl.slice(0, 60));
+            return null;
+        }
+        return imageUrl;
     }
 })());
