@@ -77,6 +77,8 @@ var SOURCE = installSource(new (class extends MangaSource {
         // format 现在是完整 URL；保留相对路径兜底，兼容旧版宿主缓存的 format
         var f = String(format || '');
         var url = f.indexOf('http') === 0 ? f : baseUrl + '/' + f.replace(/^\//, '');
+        var probe = fetch(url, { headers: getHeaders() });
+        showToast('[诊断]YY fetch status=' + (probe && probe.status) + ' bodyLen=' + (probe && probe.body ? probe.body.length : 0) + ' err=' + (probe && probe.error ? probe.error : '无'));
         return { url: url, headers: getHeaders() };
     }
 
