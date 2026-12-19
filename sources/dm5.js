@@ -1,7 +1,16 @@
 var UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
 
+// 图片 CDN（*.cdndm5.com）强校验 Referer：必须 m.dm5.com 域，www 域或无 Referer 都 500。
+// App 在图片阶段先调 getImagesRequest、再调 getHeader() 兜底（同一引擎），
+// 这里记住章节页 URL，让 getHeader() 也返回 m 域，避免兜底时退回 www 域导致图片失败。
+var lastImageReferer = 'https://m.dm5.com/';
+
 function desktopHeaders() {
     return { 'User-Agent': UA, Referer: 'https://www.dm5.com/' };
+}
+
+function imageHeaders(referer) {
+    return { 'User-Agent': UA, 'Referer': referer || 'https://m.dm5.com/' };
 }
 
 function normalizeUpdate(update) {
@@ -99,6 +108,24 @@ var SOURCE = installSource(new (class extends MangaSource {
     parseInfo(html, cid) {
         var body = DOM(html);
         log('[info] dm5 parse htmlLen=' + (html ? html.length : 0));
+
+        // 站点对部分漫画（海贼王等）版权下架：页面提示「已不再提供...在线阅读」且不渲染目录。
+        // 注意只能用「不再提供」判断——hisoman/全网搜索是页面常驻的搜漫搜索框，正常页也有。
+        var rawHtml = String(html || '');
+        if (rawHtml.indexOf('不再提供') >= 0) {
+            var banTitle = body.text('div.banner_detail_form > div.info > p.title') || '';
+            return {
+                title: banTitle,
+                cover: body.src('div.banner_detail_form > div.cover > img') || null,
+                intro: '【本站已下架，请全网搜索】',
+                status: null,
+                update: null,
+                finish: true,
+                author: null,
+                tags: []
+            };
+        }
+
         var titleInfo = (body.text('div.banner_detail_form > div.info > p.title') || '').split(' ');
         var title = '';
         for (var i = 0; i < titleInfo.length - 1; i++) {
@@ -129,19 +156,46 @@ var SOURCE = installSource(new (class extends MangaSource {
         var list = [];
         var body = DOM(html);
 
-        // 站点改版：章节列表从 #chapterlistload > ul 改为 ul.detail-list-select > li > a.chapteritem
-        var newNodes = body.select('ul.detail-list-select > li > a.chapteritem');
-        if (newNodes.length) {
-            for (var i = 0; i < newNodes.length; i++) {
-                var node = newNodes[i];
+        // 分组名：桌面 UA 页面在 #tempc .detail-list-title > a 的 onclick 里，
+        // 形如 titleSelect(this,'detail-list-select','detail-list-select-N')，
+        // 文字是「连载（980）」「番外（17）」。去掉数字括号后按 ul id 映射。
+        var groups = {};
+        var tabNodes = body.select('#tempc .detail-list-title > a');
+        for (var t = 0; t < tabNodes.length; t++) {
+            var on = tabNodes[t].attr('onclick') || '';
+            var gm = /'(detail-list-select-\d+)'/.exec(on);
+            if (!gm) continue;
+            var gname = (tabNodes[t].text() || '').replace(/[（(]\d+[）)]/g, '').trim();
+            if (gname) groups[gm[1]] = gname;
+        }
+
+        // 站点按钮文案即 DOM 顺序：正序=DOM 升序（旧→新），需组内翻转成倒序（最新在前）。
+        var orderText = body.text('a.order');
+        var needReverse = orderText && orderText.indexOf('正序') >= 0;
+
+        // 站点改版：章节列表从 #chapterlistload > ul 改为 ul.detail-list-select > li > a.chapteritem。
+        // 只在**每组内部**翻转，组间保持 DOM 顺序（连载在前、番外在后），
+        // 不能对整体 reverse——那会把组顺序也倒过来。
+        var ulNodes = body.select('ul.detail-list-select');
+        var newCount = 0;
+        for (var u = 0; u < ulNodes.length; u++) {
+            var ul = ulNodes[u];
+            var group = groups[ul.attr('id') || ''] || '';
+            var nodes = ul.select('li > a.chapteritem');
+            var arr = [];
+            for (var i = 0; i < nodes.length; i++) {
+                var node = nodes[i];
                 var title = node.text('div.detail-list-2-info > p.detail-list-2-info-title')
                     || split(node.text(), ' ', 0);
-                list.push({
-                    title: title,
-                    path: splitHref(node.href(), 0)
-                });
+                var item = { title: title, path: splitHref(node.href(), 0) };
+                if (group) item.group = group;
+                arr.push(item);
             }
-        } else {
+            if (needReverse) arr.reverse();
+            for (var k = 0; k < arr.length; k++) list.push(arr[k]);
+            newCount += arr.length;
+        }
+        if (!newCount) {
             var chapterTypes = body.select('.detail-list-title > a');
             var chapterGroups = body.select('#chapterlistload > ul');
             for (var g = 0; g < chapterGroups.length; g++) {
@@ -149,26 +203,29 @@ var SOURCE = installSource(new (class extends MangaSource {
                 var num = chapterTypes[g] ? chapterTypes[g].text('span') : '';
                 if (num) type = type.replace(num, '').trim();
                 var lis = chapterGroups[g].select('li > a');
+                var arr2 = [];
                 for (var j = 0; j < lis.length; j++) {
-                    list.push({
+                    arr2.push({
                         title: split(lis[j].text(), ' ', 0),
                         path: splitHref(lis[j].href(), 0),
                         group: type
                     });
                 }
+                if (needReverse) arr2.reverse();
+                for (var k2 = 0; k2 < arr2.length; k2++) list.push(arr2[k2]);
             }
-        }
-        var orderText = body.text('a.order');
-        if (orderText && orderText.indexOf('正序') >= 0) {
-            list.reverse();
         }
         return list;
     }
 
     getImagesRequest(cid, path) {
+        // 记住章节页 URL 作为 Referer，让 getHeader() 兜底也返回 m 域，
+        // 与图片项 headers 保持一致（原来兜底是 www 域，图片 CDN 会 500）。
+        var chapterUrl = 'https://m.dm5.com/' + path + '/';
+        lastImageReferer = chapterUrl;
         return {
             url: 'https://m.dm5.com/' + path,
-            headers: { 'User-Agent': UA, Referer: 'https://m.dm5.com/' + path }
+            headers: imageHeaders(chapterUrl)
         };
     }
 
@@ -180,13 +237,15 @@ var SOURCE = installSource(new (class extends MangaSource {
             var result = evalDecryptVar(str, 'newImgs');
             if (!result) result = evalDecrypt(str);
             var array = String(result).split(',');
-            // 对齐原版 Java：每张图带 Referer 防盗链
+            // 图片 CDN 强校验 Referer：必须 m.dm5.com 域（www 域或无 Referer 都 500）。
+            // key 统一大写 Referer，与请求头/getHeader 一致，避免大小写并存导致歧义。
             var path = (chapterJson && chapterJson.path) || '';
+            var referer = 'https://m.dm5.com/' + path + '/';
             for (var i = 0; i < array.length; i++) {
                 list.push({
                     url: array[i],
                     lazy: false,
-                    headers: { referer: 'https://m.dm5.com/' + path }
+                    headers: imageHeaders(referer)
                 });
             }
         } catch (e) {
@@ -243,7 +302,9 @@ var SOURCE = installSource(new (class extends MangaSource {
     }
 
     getHeader() {
-        return desktopHeaders();
+        // 图片阶段 getImagesRequest 已把 lastImageReferer 设为 m 域章节页 URL，
+        // 让兜底头与图片项/请求头一致；其它阶段仍用 www 域桌面头。
+        return imageHeaders(lastImageReferer);
     }
 
     getCategories() {
