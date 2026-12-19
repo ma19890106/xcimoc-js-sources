@@ -1,54 +1,8 @@
-// 线路可从设置切换（komiic.com / komiic.cc）。
-// 官方页面注明「中國大陸用戶可直接造訪 komiic.cc,速度更穩定」，komiic.com 在大陆网络常不可达；
-// 而分类/搜索/详情/章节/图片这些请求是交给宿主 OkHttp 发的，脚本无法在请求失败后回退，
-// 因此必须让线路在运行时可切换，并由 init() 探测可达线路后持久化。
+// 线路可从设置切换（komiic.com / komiic.cc）；网络不通时登录/查询会自动回退另一线路
 var KOMIIC_LINES = ['https://komiic.com', 'https://komiic.cc'];
-// 未设置过线路时默认走 .cc（大陆推荐）；显式存过 komiic.com 才用 .com。
-// 注意不能写成 === 'komiic.cc' 判断，否则设置为空时会落到不可达的 .com。
-var baseUrl = (getSetting('line') === 'komiic.com') ? KOMIIC_LINES[0] : KOMIIC_LINES[1];
+var baseUrl = (getSetting('line') === 'komiic.cc') ? KOMIIC_LINES[1] : KOMIIC_LINES[0];
 function otherBase() {
     return baseUrl === KOMIIC_LINES[0] ? KOMIIC_LINES[1] : KOMIIC_LINES[0];
-}
-function lineKeyOf(url) {
-    return url === KOMIIC_LINES[1] ? 'komiic.cc' : 'komiic.com';
-}
-function setBase(url) {
-    if (!url || url === baseUrl) return;
-    baseUrl = url;
-    setSetting('line', lineKeyOf(url));
-    log('[line] switched to ' + url);
-}
-
-// 探测两条线路，选第一条能成功返回 allCategory 的；成功即持久化，后续宿主请求直接走可达线路。
-// 探测顺序：先当前线路，再备用线路——已登录/已配置用户不会被无故切换。
-function pickReachableLine() {
-    var order = [baseUrl, otherBase()];
-    for (var i = 0; i < order.length; i++) {
-        var url = order[i];
-        var res = fetch(url + '/api/query', {
-            method: 'POST',
-            contentType: 'application/json',
-            headers: {
-                'Accept': 'application/json',
-                'Referer': url + '/',
-                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0'
-            },
-            body: jsonBody('allCategory', {}, Q_ALL_CATEGORY)
-        });
-        var ok = false;
-        if (res && res.status === 200 && res.body) {
-            try {
-                var list = parseAllCategory(res.body);
-                ok = list.length > 0;
-            } catch (e) { ok = false; }
-        }
-        log('[line] probe ' + url + ' status=' + (res ? res.status : 'null') + ' ok=' + ok);
-        if (ok) {
-            setBase(url);
-            return url;
-        }
-    }
-    return '';
 }
 
 const Q_SEARCH = 'query searchComicAndAuthorQuery($keyword: String!) {\n  searchComicsAndAuthors(keyword: $keyword) {\n    comics {\n      id title status year imageUrl\n      authors { id name __typename }\n      categories { id name __typename }\n      dateUpdated monthViews views favoriteCount lastBookUpdate lastChapterUpdate __typename\n    }\n    authors { id name chName enName wikiLink comicCount views __typename }\n    __typename\n  }\n}';
@@ -65,17 +19,6 @@ const Q_ALL_CATEGORY = 'query allCategory {\n  allCategory {\n    id name group 
 // 各 GraphQL 请求需显式 contentType='application/json'。
 function jsonBody(operationName, variables, query) {
     return JSON.stringify({ operationName: operationName, variables: variables, query: query });
-}
-
-// 封面/图片 CDN 与主站同线路：走 .cc 时把 public.komiic.com 改写成 public.komiic.cc，
-// 避免主站不可达时封面也一起加载不出来。两条 CDN 实测均可用，改写失败不影响原 URL。
-function cdnUrl(url) {
-    if (!url) return url;
-    var s = String(url);
-    if (baseUrl === KOMIIC_LINES[1]) {
-        return s.replace('//public.komiic.com/', '//public.komiic.cc/');
-    }
-    return s;
 }
 
 function formatKomiicTime(t) {
@@ -318,8 +261,6 @@ function fetchCategories() {
             var list = parseAllCategory(res.body);
             if (list.length) {
                 log('[category] fetched ' + list.length + ' categories from ' + lines[i]);
-                // 备用线路可用时持久化，让后续宿主请求（无法回退）也走这条线路
-                setBase(lines[i]);
                 return list;
             }
         }
@@ -364,14 +305,7 @@ var SOURCE = installSource(new (class extends MangaSource {
     }
 
     init() {
-        // 先探测可达线路并持久化，再拉分类——否则宿主请求会一直用不可达的默认线路
-        pickReachableLine();
         updateCategories();
-    }
-
-    // 每次新建 parser 时再确认一次线路（用户可能换了网络，如 Wi-Fi ↔ 流量）
-    initWhenParserCreate() {
-        pickReachableLine();
     }
 
     getSearchRequest(keyword, page) {
@@ -399,7 +333,7 @@ var SOURCE = installSource(new (class extends MangaSource {
                 list.push({
                     cid: object.id,
                     title: object.title,
-                    cover: cdnUrl(object.imageUrl),
+                    cover: object.imageUrl,
                     update: formatKomiicTime(object.dateUpdated),
                     author: author
                 });
@@ -442,7 +376,7 @@ var SOURCE = installSource(new (class extends MangaSource {
 
         return {
             title: comicObject.title,
-            cover: cdnUrl(comicObject.imageUrl),
+            cover: comicObject.imageUrl,
             update: formatKomiicTime(comicObject.dateUpdated),
             author: author,
             intro: comicObject.description,
@@ -581,7 +515,10 @@ var SOURCE = installSource(new (class extends MangaSource {
                 var saved = { cookie: cookie, username: username, password: password };
                 if (exp !== -1) saved.exp = exp;
                 setLogin(JSON.stringify(saved));
-                setBase(lines[i]);
+                if (lines[i] !== baseUrl) {
+                    setSetting('line', lines[i] === KOMIIC_LINES[1] ? 'komiic.cc' : 'komiic.com');
+                    log('[login] switched line to ' + lines[i]);
+                }
                 log('[login] success on ' + lines[i] + ', cookie len=' + cookie.length + ' exp=' + exp);
                 return { success: true, message: '登录成功' };
             }
@@ -605,11 +542,9 @@ var SOURCE = installSource(new (class extends MangaSource {
     getSettings() {
         return [
             {
-                // 默认 komiic.cc：官方注明大陆用户访问 .cc 更稳定，.com 在大陆常不可达。
-                // init()/initWhenParserCreate() 还会实测探测，不通会自动切到另一条并持久化。
-                key: 'line', label: '线路', type: 'select', default: 'komiic.cc', options: [
-                    { label: 'komiic.cc（大陆推荐）', value: 'komiic.cc' },
-                    { label: 'komiic.com', value: 'komiic.com' }
+                key: 'line', label: '线路', type: 'select', default: 'komiic.com', options: [
+                    { label: 'komiic.com', value: 'komiic.com' },
+                    { label: 'komiic.cc', value: 'komiic.cc' }
                 ]
             },
             { key: 'image_limit', label: '剩余可看页数', type: 'callback', buttonText: '查询剩余额度' }
@@ -722,7 +657,7 @@ var SOURCE = installSource(new (class extends MangaSource {
                 list.push({
                     cid: comics[i].id,
                     title: comics[i].title,
-                    cover: cdnUrl(comics[i].imageUrl)
+                    cover: comics[i].imageUrl
                 });
             }
         } catch (e) {
