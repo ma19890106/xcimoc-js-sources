@@ -5,6 +5,13 @@ function otherBase() {
     return baseUrl === KOMIIC_LINES[0] ? KOMIIC_LINES[1] : KOMIIC_LINES[0];
 }
 
+// API 返回的封面写死 public.komiic.com（Cloudflare），国内部分网络不可达会裂图。
+// public.komiic.cc 返回完全相同的图片（MD5 一致）且国内可达，统一改用 cc 域名。
+function fixCover(url) {
+    if (!url || typeof url !== 'string') return url;
+    return url.replace('//public.komiic.com/', '//public.komiic.cc/');
+}
+
 const Q_SEARCH = 'query searchComicAndAuthorQuery($keyword: String!) {\n  searchComicsAndAuthors(keyword: $keyword) {\n    comics {\n      id title status year imageUrl\n      authors { id name __typename }\n      categories { id name __typename }\n      dateUpdated monthViews views favoriteCount lastBookUpdate lastChapterUpdate __typename\n    }\n    authors { id name chName enName wikiLink comicCount views __typename }\n    __typename\n  }\n}';
 
 const Q_INFO = 'query comicById($comicId: ID!) {\n  comicById(comicId: $comicId) {\n    description id title status year imageUrl\n    authors { id name __typename }\n    categories { id name __typename }\n    dateCreated dateUpdated views favoriteCount lastBookUpdate lastChapterUpdate __typename\n  }\n}';
@@ -327,7 +334,7 @@ var SOURCE = installSource(new (class extends MangaSource {
                 list.push({
                     cid: object.id,
                     title: object.title,
-                    cover: object.imageUrl,
+                    cover: fixCover(object.imageUrl),
                     update: formatKomiicTime(object.dateUpdated),
                     author: author
                 });
@@ -370,7 +377,7 @@ var SOURCE = installSource(new (class extends MangaSource {
 
         return {
             title: comicObject.title,
-            cover: comicObject.imageUrl,
+            cover: fixCover(comicObject.imageUrl),
             update: formatKomiicTime(comicObject.dateUpdated),
             author: author,
             intro: comicObject.description,
@@ -633,7 +640,7 @@ var SOURCE = installSource(new (class extends MangaSource {
                 list.push({
                     cid: comics[i].id,
                     title: comics[i].title,
-                    cover: comics[i].imageUrl
+                    cover: fixCover(comics[i].imageUrl)
                 });
             }
         } catch (e) {
