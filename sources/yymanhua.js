@@ -54,7 +54,9 @@ var SOURCE = installSource(new (class extends MangaSource {
         return {
             composite: true,
             pageSize: 12,
-            format: '/manga-list-{subject}-0-0-p{page}/',
+            // 必须是完整 URL：宿主在 getCategoryRequest 异常时会拿 format 直接发请求，
+            // 相对路径无法被直接请求，会静默失败（点搜索无反应）。
+            format: baseUrl + '/manga-list-{subject}-0-0-p{page}/',
             allValue: '0',
             subject: [
                 { title: '全部', value: '0' },
@@ -72,8 +74,9 @@ var SOURCE = installSource(new (class extends MangaSource {
     }
 
     getCategoryRequest(format, page) {
-        // format 是相对路径，拼成完整 URL；占位符由宿主替换
-        var url = format.indexOf('http') === 0 ? format : baseUrl + '/' + format.replace(/^\//, '');
+        // format 现在是完整 URL；保留相对路径兜底，兼容旧版宿主缓存的 format
+        var f = String(format || '');
+        var url = f.indexOf('http') === 0 ? f : baseUrl + '/' + f.replace(/^\//, '');
         return { url: url, headers: getHeaders() };
     }
 
