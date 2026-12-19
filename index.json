@@ -60,7 +60,7 @@
     {
       "type": 82,
       "title": "MangaBZ",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "url": "sources/mangabz.js",
       "baseUrl": "http://www.mangabz.com/"
     },

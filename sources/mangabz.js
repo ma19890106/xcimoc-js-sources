@@ -3,6 +3,36 @@ function getValFromRegex(html, keyword, searchfor) {
     return m ? m[1] : null;
 }
 
+// 站点把图片列表打包在 eval(function(p,a,c,k,e,d){...}) 里，解包后得到 var newImgs=[...]
+function unpackMangaBZImages(html) {
+    var scripts = String(html).match(/<script[^>]*>[\s\S]*?<\/script>/g) || [];
+    for (var s = 0; s < scripts.length; s++) {
+        var start = scripts[s].indexOf('eval(function(p,a,c,k,e,d)');
+        if (start < 0) continue;
+        var body = scripts[s].slice(start).replace(/^eval\(/, '');
+        // 截到与开头 eval( 配对的右括号
+        var depth = 0, end = -1;
+        for (var i = 0; i < body.length; i++) {
+            var c = body[i];
+            if (c === '(') depth++;
+            else if (c === ')') { depth--; if (depth < 0) { end = i; break; } }
+        }
+        if (end < 0) continue;
+        body = body.slice(0, end);
+        var out;
+        try { out = eval('(' + body + ')'); } catch (e) { continue; }
+        var m = /newImgs\s*=\s*(\[[\s\S]*?\])/.exec(out);
+        if (!m) continue;
+        var urls = [];
+        var re = /'([^']+)'/g, mm;
+        while ((mm = re.exec(m[1])) !== null) {
+            if (mm[1].indexOf('http') === 0) urls.push(mm[1]);
+        }
+        if (urls.length) return urls;
+    }
+    return [];
+}
+
 var SOURCE = installSource(new (class extends MangaSource {
     constructor() {
         super({
@@ -20,14 +50,25 @@ var SOURCE = installSource(new (class extends MangaSource {
     parseSearch(html, page) {
         var list = [];
         var body = DOM(html);
-        var nodes = body.select('.mh-item');
+        // 站点 2026 改版：列表项类名 .mh-item → .manga-item，
+        // 内部结构也变了（.title→.manga-item-title、.mh-cover→.manga-item-cover）。
+        // 优先新结构，保留旧选择器兜底。
+        var nodes = body.select('.manga-item');
+        var isNew = nodes.length > 0;
+        if (!isNew) nodes = body.select('.mh-item');
         for (var i = 0; i < nodes.length; i++) {
             var node = nodes[i];
+            // 新结构里 .manga-item 本身就是 <a>，取自身 href；旧结构 .mh-item 内嵌 <a>
+            var cid = (isNew ? node.href() : (node.attr('a', 'href') || node.href('a') || '')).trim().replace(/\//g, '');
+            var title = isNew ? node.text('.manga-item-title') : node.text('.title');
+            var cover = isNew ? node.attr('.manga-item-cover', 'src') : node.attr('.mh-cover', 'src');
+            var update = isNew ? node.text('.manga-item-chapter') : node.text('.chapter > a');
+            if (!cid || !title) continue;
             list.push({
-                cid: (node.attr('a', 'href') || '').trim().replace(/\//g, ''),
-                title: node.text('.title'),
-                cover: node.attr('.mh-cover', 'src'),
-                update: node.text('.chapter > a'),
+                cid: cid,
+                title: title,
+                cover: cover || '',
+                update: update || '',
                 author: ''
             });
         }
@@ -44,29 +85,39 @@ var SOURCE = installSource(new (class extends MangaSource {
 
     parseInfo(html, cid) {
         var body = DOM(html);
+        // 站点 2026 改版：.detail-info-* → .detail-main-*，封面在 .detail-bar-img
+        var title = body.text('.detail-main-title') || body.text('.detail-info-title');
+        var cover = body.src('.detail-bar-img') || body.src('.detail-info-cover');
+        var intro = body.text('.detail-main-content') || body.text('.detail-info-content');
+        var author = body.text('.detail-main-subtitle a') || body.text('.detail-info-tip > span > a');
+        var status = body.text('.detail-list-left') || body.text('.detail-list-form-title');
         return {
-            title: body.text('.detail-info-title'),
-            cover: body.src('.detail-info-cover'),
-            update: match('(..月..號 | ....-..-..)', body.text('.detail-list-form-title'), 1),
-            author: body.text('.detail-info-tip > span > a'),
-            intro: body.text('.detail-info-content'),
-            finish: false // 原 Java isFinish(".detail-list-form-title") 恒为 false
+            title: title,
+            cover: cover,
+            update: match('(..月..號 | ....-..-..)', status, 1),
+            author: author,
+            intro: intro,
+            finish: status.indexOf('完結') >= 0 || status.indexOf('完结') >= 0
         };
     }
 
     parseChapter(html) {
         var list = [];
         var body = DOM(html);
-        var nodes = body.select('#chapterlistload > a');
+        // 站点 2026 改版：章节容器 #chapterlistload > a → .detail-list > .detail-list-item > a
+        var nodes = body.select('.detail-list > .detail-list-item > a');
+        var isNew = nodes.length > 0;
+        if (!isNew) nodes = body.select('#chapterlistload > a');
         for (var i = 0; i < nodes.length; i++) {
-            var title = nodes[i].attr('title');
-            if (!title) title = nodes[i].text();
-            list.push({
-                title: title,
-                path: (nodes[i].href() || '').trim().replace(/\//g, '')
-            });
+            var title = nodes[i].attr('title') || nodes[i].text();
+            var path = (nodes[i].href() || '').trim().replace(/\//g, '');
+            if (!path) continue;
+            // 新结构标题是纯话号（如「1151」），补成「第1151话」更易读
+            if (isNew && /^\d+$/.test(title)) title = '第' + title + '话';
+            list.push({ title: title, path: path });
         }
-        return list;
+        // 站点默认倒序（最新在前），翻转为阅读顺序
+        return isNew ? list.reverse() : list;
     }
 
     getImagesRequest(cid, path) {
@@ -75,7 +126,17 @@ var SOURCE = installSource(new (class extends MangaSource {
 
     parseImages(html, chapterJson) {
         var list = [];
-        // chapterJson 可能是 JS 对象（宿主传入）或 JSON 字符串，兼容两种
+        // 站点 2026 改版：图片列表打包在 eval(function(p,a,c,k,e,d){...}) 里，
+        // 解包后得到 var newImgs=[...]（完整 https URL，无需额外签名）。
+        var unpacked = unpackMangaBZImages(html);
+        if (unpacked.length) {
+            for (var i = 0; i < unpacked.length; i++) {
+                if (unpacked[i].indexOf('http') !== 0) continue;
+                list.push({ url: unpacked[i], lazy: false, headers: { Referer: 'https://www.mangabz.com/' } });
+            }
+            return list;
+        }
+        // 旧结构兜底：MANGABZ_VIEWSIGN 签名 + chapterimage.ashx
         var chapter = chapterJson;
         if (typeof chapter === 'string') {
             try { chapter = JSON.parse(chapter) || {}; } catch (e) { chapter = {}; }
@@ -87,9 +148,9 @@ var SOURCE = installSource(new (class extends MangaSource {
             var sign = getValFromRegex(html, 'MANGABZ_VIEWSIGN', '"(\\w+)"');
             var pageCount = parseInt(getValFromRegex(html, 'MANGABZ_IMAGE_COUNT', '(\\d+)'), 10);
             var path = chapter.path || '';
-            for (var i = 1; i <= pageCount; i++) {
+            for (var j = 1; j <= pageCount; j++) {
                 var url = 'http://www.mangabz.com/' + path + '/chapterimage.ashx?cid=' + cid +
-                    '&page=' + i + '&key=&_cid=' + cid + '&_mid=' + mid +
+                    '&page=' + j + '&key=&_cid=' + cid + '&_mid=' + mid +
                     '&_sign=' + sign + '&_dt=';
                 list.push({ url: url, lazy: true });
             }
