@@ -27,7 +27,7 @@ var SOURCE = installSource(new (class extends MangaSource {
         if (page !== 1) return null;
         return {
             url: this.baseUrl + '/search/?keyword=' + keyword,
-            headers: { Referer: 'www.dongmanmanhua.cn' }
+            headers: { Referer: 'https://www.dongmanmanhua.cn/' }
         };
     }
 
@@ -52,7 +52,7 @@ var SOURCE = installSource(new (class extends MangaSource {
     }
 
     getInfoRequest(cid) {
-        return { url: this.getUrl(cid), headers: { Referer: 'www.dongmanmanhua.cn' } };
+        return { url: this.getUrl(cid), headers: { Referer: 'https://www.dongmanmanhua.cn/' } };
     }
 
     parseInfo(html, cid) {
@@ -88,7 +88,7 @@ var SOURCE = installSource(new (class extends MangaSource {
                 }
                 if (url && !visited[url]) {
                     try {
-                        var resp = fetch(url, { headers: { Referer: 'www.dongmanmanhua.cn' } });
+                        var resp = fetch(url, { headers: { Referer: 'https://www.dongmanmanhua.cn/' } });
                         walk(resp.body, url);
                     } catch (e) { /* ignore */ }
                 }
@@ -99,7 +99,7 @@ var SOURCE = installSource(new (class extends MangaSource {
     }
 
     getImagesRequest(cid, path) {
-        return { url: path, headers: { Referer: 'www.dongmanmanhua.cn' } };
+        return { url: path, headers: { Referer: 'https://www.dongmanmanhua.cn/' } };
     }
 
     parseImages(html) {
@@ -118,7 +118,7 @@ var SOURCE = installSource(new (class extends MangaSource {
         var motiontoonPath = match("jpg:.*?'(.*?)\\{", html, 0);
         try {
             if (!docUrl) return list;
-            var html1 = fetch(docUrl, { headers: { Referer: 'www.dongmanmanhua.cn' } }).body;
+            var html1 = fetch(docUrl, { headers: { Referer: 'https://www.dongmanmanhua.cn/' } }).body;
             var motiontoonJson = JSON.parse(html1).assets.image;
             var keys = Object.keys(motiontoonJson);
             for (var k = 0; k < keys.length; k++) {
