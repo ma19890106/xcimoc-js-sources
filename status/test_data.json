@@ -25,6 +25,12 @@
       "cid": "/book/5000/",
       "chapterPath": "chapter/5000/359299.html",
       "note": "178漫画网：固定用新书 book/5000（图片18张全200）；老书 auth_key 过期会显示图片已丢失"
+    },
+    "126": {
+      "keyword": "圣诞",
+      "cid": "203185",
+      "chapterPath": "all",
+      "note": "Cosplay啦：图集站，整本=1章；分类有题材+排序两维度"
     }
   }
 }

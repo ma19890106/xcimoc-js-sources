@@ -217,6 +217,13 @@
       "version": "1.0.2",
       "url": "sources/manhua178.js",
       "baseUrl": "https://www.patternrecognition.cn"
+    },
+    {
+      "type": 126,
+      "title": "Cosplay啦",
+      "version": "1.0.0",
+      "url": "sources/ciyuandao.js",
+      "baseUrl": "http://ciyuandao.com"
     }
   ]
 }
