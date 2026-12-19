@@ -76,38 +76,57 @@ var SOURCE = installSource(new (class extends MangaSource {
     }
 
     parseInfo(html, cid) {
+        // 兜底：站点偶发返回 CF 拦截页/半截 HTML，节点缺失时不能抛异常，
+        // 否则宿主弹「解析错误」。异常时返回带 cid 的安全对象，不崩整页。
         var body = DOM(html);
-        var info = body.select('div.Introduct_Sub')[0];
-        var coverEls = info.select('div#Cover > *');
-        var txtItme = info.text('p.txtItme');
+        var info = null;
+        var coverEls = [];
+        var txtItme = '';
+        try {
+            info = body.select('div.Introduct_Sub')[0];
+            if (info) {
+                coverEls = info.select('div#Cover > *');
+                txtItme = info.text('p.txtItme') || '';
+            }
+        } catch (e) { /* 节点缺失/异常响应，走兜底 */ }
         return {
-            title: body.text('div#comicName'),
+            title: (body.text('div#comicName') || cid || ''),
             cover: coverEls.length ? coverEls[0].src() : '',
-            update: info.text('p.txtItme > span.date'),
+            update: (info ? (info.text('p.txtItme > span.date') || '') : ''),
             author: txtItme,
             intro: (body.text('p#full-des') || '').replace('展开', ''),
-            finish: txtItme.indexOf('完结') >= 0
+            finish: String(txtItme).indexOf('完结') >= 0
         };
     }
 
     parseChapter(html, comicJson) {
         var list = [];
-        var body = DOM(html);
-        var types = body.select('div.comic-chapters > div > div > span.Title');
-        var groups = body.select('div.chapter-body');
-        for (var j = 0; j < types.length; j++) {
-            var type = types[j].text();
-            var group = groups[j];
-            var nodes = group.select('div.chapter-warp ul.Drama > li > a');
-            for (var i = 0; i < nodes.length; i++) {
-                var href = nodes[i].href() || '';
-                list.push({
-                    title: nodes[i].text(),
-                    path: href.length > 1 ? href.substring(1) : href,
-                    group: type
-                });
+        // 兜底：分组节点数量可能与标题不一致，异常响应时 group 为 undefined，
+        // 直接 group.select 会抛异常导致宿主报「解析错误」。逐组 try-catch 跳过坏组。
+        try {
+            var body = DOM(html);
+            var types = body.select('div.comic-chapters > div > div > span.Title');
+            var groups = body.select('div.chapter-body');
+            for (var j = 0; j < types.length; j++) {
+                var group = groups[j];
+                if (!group) continue;
+                try {
+                    var type = types[j].text();
+                    var nodes = group.select('div.chapter-warp ul.Drama > li > a');
+                    for (var i = 0; i < nodes.length; i++) {
+                        var href = nodes[i].href() || '';
+                        // path 去掉前导斜杠，兼容绝对 URL 与裸路径
+                        var path = href.replace(/^https?:\/\/[^\/]+/, '').replace(/^\//, '');
+                        if (!path) continue;
+                        list.push({
+                            title: nodes[i].text(),
+                            path: path,
+                            group: type
+                        });
+                    }
+                } catch (e) { /* 单组异常，跳过不影响其他组 */ }
             }
-        }
+        } catch (e) { /* 整体异常，返回已解析列表或空列表 */ }
         return list;
     }
 
