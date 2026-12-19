@@ -17,6 +17,12 @@
 var baseUrl = 'https://m.1kkk.com';
 var mobileUA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 16_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.0 Mobile/15E148 Safari/604.1';
 
+// 图片 CDN 强校验 Referer，且必须是 m.1kkk.com 域。
+// App 在图片阶段会先调 getImagesRequest、再调 getHeader() 兜底（同一引擎），
+// 这里记住章节页 URL，让 getHeader() 也返回它，避免兜底时退回首页 Referer
+// 导致部分章节首次加载失败、需手动刷新。
+var lastImageReferer = baseUrl + '/';
+
 function getHeaders(referer) {
     return {
         'User-Agent': mobileUA,
@@ -377,6 +383,7 @@ var SOURCE = installSource(new (class extends MangaSource {
         // 章节页 URL 作为 Referer：实测 CDN 对「首页 Referer」偶发 404/超时，
         // 对「章节页 Referer」最稳定（dm5 同源源也是这个写法）。
         var chapterUrl = baseUrl + '/' + path + '/';
+        lastImageReferer = chapterUrl;
         return {
             url: chapterUrl,
             headers: getHeaders(chapterUrl)
@@ -403,7 +410,7 @@ var SOURCE = installSource(new (class extends MangaSource {
             list.push({
                 url: urls[i],
                 lazy: false,
-                headers: { 'User-Agent': mobileUA, referer: chapterUrl }
+                headers: { 'User-Agent': mobileUA, 'Referer': chapterUrl }
             });
         }
         return list;
@@ -412,7 +419,9 @@ var SOURCE = installSource(new (class extends MangaSource {
     /* ---------------- 其它 ---------------- */
 
     getHeader() {
-        return getHeaders();
+        // 图片阶段 getImagesRequest 已把 lastImageReferer 设为章节页 URL，
+        // 让兜底头与图片项/请求头一致；其它阶段仍用首页 Referer。
+        return getHeaders(lastImageReferer);
     }
 
     getCheckRequest(cid) {
