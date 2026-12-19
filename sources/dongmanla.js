@@ -268,9 +268,16 @@ var SOURCE = installSource(new (class extends MangaSource {
         };
     }
 
-    getChapterRequest(cid) {
-        // XCimoc 详情与章节同页：章节列表在详情页 #chapterList
-        return { url: this.getUrl(cid), headers: getHeaders() };
+    getChapterRequest(html, cid) {
+        // 宿主传 (html, cid)：第一个是详情页 HTML，第二个才是 cid。
+        // 站点详情与章节同页，章节列表就在 #chapterList，这里重新请求详情页即可。
+        // 注意不能把 html 当 cid 拼 URL——那会产生非法 URL 导致「解析错误」。
+        var realCid = cid || '';
+        if (!realCid) {
+            var m = /\/manhua\/detail\/(\d+)/.exec(String(html || ''));
+            realCid = m ? m[1] : '';
+        }
+        return { url: this.getUrl(realCid), headers: getHeaders() };
     }
 
     parseChapter(html, cid) {
