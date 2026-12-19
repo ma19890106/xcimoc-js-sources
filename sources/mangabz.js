@@ -38,13 +38,13 @@ var SOURCE = installSource(new (class extends MangaSource {
         super({
             type: 82,
             title: 'MangaBZ',
-            baseUrl: 'http://www.mangabz.com/',
+            baseUrl: 'https://www.mangabz.com/',
             hosts: ['www.mangabz.com']
         });
     }
 
     getSearchRequest(keyword, page) {
-        var url = 'http://www.mangabz.com/search?title=' + encodeURIComponent(keyword) + '&page=' + page;
+        var url = 'https://www.mangabz.com/search?title=' + encodeURIComponent(keyword) + '&page=' + page;
         showToast('[诊断]MangaBZ kw=' + keyword + ' page=' + page + ' url=' + url);
         return { url: url };
     }
@@ -79,11 +79,11 @@ var SOURCE = installSource(new (class extends MangaSource {
     }
 
     getUrl(cid) {
-        return 'http://www.mangabz.com/' + cid + '/';
+        return 'https://www.mangabz.com/' + cid + '/';
     }
 
     getInfoRequest(cid) {
-        return { url: 'http://www.mangabz.com/' + cid + '/' };
+        return { url: 'https://www.mangabz.com/' + cid + '/' };
     }
 
     parseInfo(html, cid) {
@@ -124,7 +124,7 @@ var SOURCE = installSource(new (class extends MangaSource {
     }
 
     getImagesRequest(cid, path) {
-        return { url: 'http://www.mangabz.com/' + path + '/' };
+        return { url: 'https://www.mangabz.com/' + path + '/' };
     }
 
     parseImages(html, chapterJson) {
@@ -152,7 +152,7 @@ var SOURCE = installSource(new (class extends MangaSource {
             var pageCount = parseInt(getValFromRegex(html, 'MANGABZ_IMAGE_COUNT', '(\\d+)'), 10);
             var path = chapter.path || '';
             for (var j = 1; j <= pageCount; j++) {
-                var url = 'http://www.mangabz.com/' + path + '/chapterimage.ashx?cid=' + cid +
+                var url = 'https://www.mangabz.com/' + path + '/chapterimage.ashx?cid=' + cid +
                     '&page=' + j + '&key=&_cid=' + cid + '&_mid=' + mid +
                     '&_sign=' + sign + '&_dt=';
                 list.push({ url: url, lazy: true });
@@ -172,7 +172,7 @@ var SOURCE = installSource(new (class extends MangaSource {
         return {
             url: url + dateStr,
             headers: {
-                Referer: 'http://www.mangabz.com/' + (path ? path : '') + '/',
+                Referer: 'https://www.mangabz.com/' + (path ? path : '') + '/',
                 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/80.0.3987.149 Safari/537.36'
             }
         };
@@ -192,6 +192,6 @@ var SOURCE = installSource(new (class extends MangaSource {
     }
 
     getHeader() {
-        return { Referer: 'http://www.mangabz.com/' };
+        return { Referer: 'https://www.mangabz.com/' };
     }
 })());
