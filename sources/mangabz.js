@@ -44,12 +44,13 @@ var SOURCE = installSource(new (class extends MangaSource {
     }
 
     getSearchRequest(keyword, page) {
-        // URL 里的中文必须先编码：App 的 OkHttp 对未编码中文处理因版本而异，
-        // 可能导致请求失败、界面「完全空白」。encodeURIComponent 保证跨端一致。
-        return { url: 'http://www.mangabz.com/search?title=' + encodeURIComponent(keyword) + '&page=' + page };
+        var url = 'http://www.mangabz.com/search?title=' + encodeURIComponent(keyword) + '&page=' + page;
+        showToast('[诊断]MangaBZ kw=' + keyword + ' page=' + page + ' url=' + url);
+        return { url: url };
     }
 
     parseSearch(html, page) {
+        showToast('[诊断]MangaBZ parseSearch len=' + (html ? html.length : 0) + ' 命中manga-item=' + (html && html.indexOf('manga-item') >= 0));
         var list = [];
         var body = DOM(html);
         // 站点 2026 改版：列表项类名 .mh-item → .manga-item，
