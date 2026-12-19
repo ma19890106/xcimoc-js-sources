@@ -10,6 +10,7 @@
 | 漫画台 | 49 | 启用 WebView 渲染刷新图片 auth_key，parseImages 从渲染后 DOM 提取有效 URL | 1.0.1 → 1.0.2 |
 | 优酷漫画 | 91 | 修复搜索结果 cid 提取（链接尾部斜杠导致空 cid），移除过时的 Cloudflare WebView 配置 | 1.0.1 → 1.0.2 |
 | 动漫屋 | 5 | 章节列表容器由 `#chapterlistload > ul` 改为 `ul.detail-list-select > li > a.chapteritem`，更新选择器并保留旧结构兜底 | 1.0.5 → 1.0.6 |
+| MangaBZ | 82 | 站点 2026 改版全链路重写：搜索 `.mh-item`→`.manga-item`、详情 `.detail-info-*`→`.detail-main-*`、章节 `#chapterlistload`→`.detail-list-item`、图片改 eval 解包 `newImgs` | 1.0.0 → 1.0.1 |
 | komiic | 106 | 分类请求 `orderBy` 传空串导致 GraphQL 报错，改为默认 `DATE_UPDATED` | 1.2.1 → 1.3.0 |
 | YY漫画 | 111 | ①源缺少 `getCategories` 导致分类页不显示，补分类支持；②分类补状态（連載中/完結）与排序（人氣/更新時間）两个维度，共题材/状态/排序三项（站点无地区维度） | 1.0.3 → 1.0.11 |
 
