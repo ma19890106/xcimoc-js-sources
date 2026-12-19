@@ -19,6 +19,12 @@
       "cid": "27417",
       "chapterPath": "27417/dyhzs.html",
       "note": "看漫画：搜索斗破苍穹返回0（站点资源缺失），改用妖神记；章节path为相对路径"
+    },
+    "125": {
+      "keyword": "关于Ta的故事",
+      "cid": "/book/5000/",
+      "chapterPath": "chapter/5000/359299.html",
+      "note": "178漫画网：固定用新书 book/5000（图片18张全200）；老书 auth_key 过期会显示图片已丢失"
     }
   }
 }
