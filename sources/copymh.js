@@ -295,6 +295,20 @@ if (typeof fixJsonQuotes !== 'function') {
     }
 }
 
+// 图片解析诊断 + 坏响应重试（对齐优酷 1.0.5 机制）：
+// 真机「点下一话图片出不来」本地无法复现，加失败信号便于定位卡在哪一步。
+var lastImagesUrl = '';
+var _imgFailLogged = false;
+function imgFail(stage, extra) {
+    var msg = '[copy] imgFail stage=' + stage + ' url=' + (lastImagesUrl || '')
+        + (extra ? ' ' + extra : '');
+    try { setState('copymh_last_img_fail', msg); } catch (e) { }
+    if (!_imgFailLogged) {
+        _imgFailLogged = true;
+        try { log(msg); } catch (e) { }
+    }
+}
+
 var SOURCE = installSource(new (class extends MangaSource {
     constructor() {
         super({
@@ -447,35 +461,59 @@ var SOURCE = installSource(new (class extends MangaSource {
     }
 
     getImagesRequest(cid, path) {
+        lastImagesUrl = format('%s/comic/%s/chapter/%s', website, cid, path);
         return {
-            url: format('%s/comic/%s/chapter/%s', website, cid, path),
+            url: lastImagesUrl,
             headers: this.getHeader()
         };
     }
 
     parseImages(html) {
         var list = [];
-        var contentKey = extractVar(html, 'contentKey');
-        var cct = extractVar(html, 'cct');
-        if (!contentKey || !cct || contentKey.length <= 16) return list;
-        try {
-            var ivStr = contentKey.substring(0, 16);
-            var cipherStr = contentKey.substring(16);
-            var plainText = aesCbcDecrypt(cipherStr, cct, ivStr);
-            if (!plainText) return list;
-            var m = new RegExp('\\[.*]', 's').exec(plainText);
-            if (!m) return list;
-            var urls = JSON.parse(m[0]);
-            // 图片画质档位：把结尾 c\d+x 统一替换成所选宽度（800/1200/1500）
-            var quality = getSetting('img_quality', '1500') || '1500';
-            for (var i = 0; i < urls.length; i++) {
-                var imgUrl = urls[i].url;
-                imgUrl = imgUrl.replace(/c\d+x\.[a-zA-Z]+$/, 'c' + quality + 'x.webp');
-                list.push({ url: imgUrl, lazy: false });
-            }
-        } catch (e) {
-            // ignore
+        function extract(doc) {
+            var out = [];
+            var contentKey = extractVar(doc, 'contentKey');
+            var cct = extractVar(doc, 'cct');
+            if (!contentKey || !cct || contentKey.length <= 16) return null;
+            try {
+                var ivStr = contentKey.substring(0, 16);
+                var cipherStr = contentKey.substring(16);
+                var plainText = aesCbcDecrypt(cipherStr, cct, ivStr);
+                if (!plainText) return null;
+                // 不用 dotAll 标志（旧版 QuickJS 不支持 's' 会抛异常），改用 [\s\S] 等价写法
+                var m = /\[[\s\S]*]/.exec(plainText);
+                if (!m) return null;
+                var urls = JSON.parse(m[0]);
+                var quality = getSetting('img_quality', '1500') || '1500';
+                for (var i = 0; i < urls.length; i++) {
+                    var imgUrl = urls[i].url;
+                    imgUrl = imgUrl.replace(/c\d+x\.[a-zA-Z]+$/, 'c' + quality + 'x.webp');
+                    if (imgUrl) out.push({ url: imgUrl, lazy: false });
+                }
+            } catch (e) { return null; }
+            return out;
         }
+        var extracted = extract(html);
+        if (extracted && extracted.length) return extracted;
+
+        // 解包失败：仅当响应明显坏（CF 挑战/错误页/字段缺失）时同步重试一次章节页，
+        // 正常页解出 0 图不重试，避免每次翻话都多一次网络往返。
+        var s = String(html || '');
+        var looksBad = s.length < 500
+            || /Just a moment|Attention Required|cf-browser-verification|challenges\.cloudflare|Connect Error|访问验证|安全验证/i.test(s.slice(0, 3000))
+            || (s.indexOf('contentKey') < 0 && s.indexOf('cct') < 0);
+        if (looksBad && lastImagesUrl && lastImagesUrl.indexOf('http') === 0) {
+            try {
+                var retry = fetch(lastImagesUrl, { headers: this.getHeader() });
+                if (retry && retry.status === 200 && retry.body) {
+                    var again = extract(retry.body);
+                    if (again && again.length) return again;
+                }
+            } catch (e) { /* 重试失败，记录后安全返回 */ }
+        }
+        var ckLen = extractVar(s, 'contentKey').length;
+        var cctLen = extractVar(s, 'cct').length;
+        imgFail('empty', 'htmlLen=' + s.length + ' ck=' + ckLen + ' cct=' + cctLen + ' bad=' + looksBad);
         return list;
     }
 
