@@ -44,7 +44,9 @@ var SOURCE = installSource(new (class extends MangaSource {
     }
 
     getSearchRequest(keyword, page) {
-        return { url: 'http://www.mangabz.com/search?title=' + keyword + '&page=' + page };
+        // URL 里的中文必须先编码：App 的 OkHttp 对未编码中文处理因版本而异，
+        // 可能导致请求失败、界面「完全空白」。encodeURIComponent 保证跨端一致。
+        return { url: 'http://www.mangabz.com/search?title=' + encodeURIComponent(keyword) + '&page=' + page };
     }
 
     parseSearch(html, page) {
