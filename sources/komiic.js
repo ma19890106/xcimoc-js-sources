@@ -639,15 +639,12 @@ var SOURCE = installSource(new (class extends MangaSource {
         }`;
 
         log('[category] comicByCategories subject=' + (subject || '全部') + ' order=' + order + ' page=' + page);
-        var probeBody = jsonBody('comicByCategories', variables, query);
-        var probe = fetch(baseUrl + '/api/query', { method: 'POST', contentType: 'application/json', headers: authHeaders(), body: probeBody });
-        showToast('[诊断]komiic fetch status=' + (probe && probe.status) + ' bodyLen=' + (probe && probe.body ? probe.body.length : 0) + ' err=' + (probe && probe.error ? probe.error : '无'));
         return {
             url: baseUrl + '/api/query',
             method: 'POST',
             contentType: 'application/json',
             headers: authHeaders(),
-            body: probeBody
+            body: jsonBody('comicByCategories', variables, query)
         };
     }
 
