@@ -7,7 +7,7 @@
 //     两种模板：带封面的 detail-list-2（长篇）与纯文本 detail-list-1（短篇）。
 //     之前「拿不到章节列表」是因为拿 /manhua432/（海贼王）测的——该漫画在站点被屏蔽
 //     （dm5.ashx?action=getfirstchapterurl 返回「该漫画已屏蔽」），页面不渲染目录。
-//  3. 列表顺序不固定：按钮 sort-1/正序 = DOM 升序；sort-2/倒序 = DOM 降序，需翻转。
+//  3. 输出统一为倒序（最新在前）：站点按钮文案就是当前 DOM 顺序，正序=DOM 升序需翻转，倒序=已降序。
 //  4. 图片在章节页的 eval(function(p,a,c,k,e,d){...}) 里，解包取 newImgs；
 //     URL 自带 cid/key/uk/hkey/t 签名，且强校验 Referer 必须是 m.1kkk.com。
 //  5. 站点有付费墙：较新的章节会返回 win-pay 页（需登录 + 次元币），脚本层无法绕过，
@@ -320,8 +320,9 @@ var SOURCE = installSource(new (class extends MangaSource {
             if (gname) groups[gm[1]] = gname;
         }
 
-        // sort-2/倒序 = DOM 降序（新→旧），翻成阅读顺序
-        var descending = (body.text('.detail-list-title-right') || '').indexOf('倒序') >= 0;
+        // 目标：漫画网站常见的倒序（最新在前）。
+        // 站点按钮文案即当前 DOM 顺序：正序=DOM 升序（旧→新），需翻转；倒序=已降序，不翻。
+        var domAscending = (body.text('.detail-list-title-right') || '').indexOf('正序') >= 0;
 
         var out = [];
         var uls = body.select('ul.detail-list-select');
@@ -341,7 +342,7 @@ var SOURCE = installSource(new (class extends MangaSource {
                 if (group) item.group = group;
                 arr.push(item);
             }
-            if (descending) arr.reverse();
+            if (domAscending) arr.reverse();
             for (var k = 0; k < arr.length; k++) out.push(arr[k]);
         }
 
@@ -356,9 +357,12 @@ var SOURCE = installSource(new (class extends MangaSource {
     /* ---------------- 图片 ---------------- */
 
     getImagesRequest(cid, path) {
+        // 章节页 URL 作为 Referer：实测 CDN 对「首页 Referer」偶发 404/超时，
+        // 对「章节页 Referer」最稳定（dm5 同源源也是这个写法）。
+        var chapterUrl = baseUrl + '/' + path + '/';
         return {
-            url: baseUrl + '/' + path + '/',
-            headers: getHeaders(this.getUrl(cid))
+            url: chapterUrl,
+            headers: getHeaders(chapterUrl)
         };
     }
 
@@ -374,12 +378,15 @@ var SOURCE = installSource(new (class extends MangaSource {
             }
             return list;
         }
-        // 图片 CDN 强校验 Referer：只有 m.1kkk.com 放行，www.1kkk.com 会 404
+        // 图片 CDN 强校验 Referer：只有 m.1kkk.com 放行，www.1kkk.com 会 404。
+        // 用「当前章节页 URL」而不是首页：实测部分章节（如青之芦苇第4话）用首页 Referer
+        // 会首次请求失败、刷新后才成功，改成章节页 URL 后首张即 200。
+        var chapterUrl = baseUrl + '/' + ((chapterJson && chapterJson.path) || '') + '/';
         for (var i = 0; i < urls.length; i++) {
             list.push({
                 url: urls[i],
                 lazy: false,
-                headers: { 'User-Agent': mobileUA, Referer: baseUrl + '/' }
+                headers: { 'User-Agent': mobileUA, referer: chapterUrl }
             });
         }
         return list;
