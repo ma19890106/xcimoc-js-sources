@@ -12,6 +12,20 @@ function isFinishText(text) {
     return text !== null && (text.indexOf('完结') >= 0 || text.indexOf('Completed') >= 0 || text.indexOf('完結') >= 0);
 }
 
+// 解包 chapterimage.ashx 的 eval 包，取出首个 http 图片 URL；失败返回 null。
+// 用带 try-catch 的 evalDecryptVar，避免异常响应（CF 页/错误 HTML）导致整页崩溃。
+function unpackLazyImage(html) {
+    var result;
+    try {
+        result = evalDecryptVar(String(html || ''), '');
+    } catch (e) {
+        return null;
+    }
+    if (!result) return null;
+    var imageUrl = String(result).split(',')[0].trim();
+    return imageUrl.indexOf('http') === 0 ? imageUrl : null;
+}
+
 var SOURCE = installSource(new (class extends MangaSource {
     constructor() {
         super({
@@ -178,25 +192,28 @@ var SOURCE = installSource(new (class extends MangaSource {
 
     parseLazy(html, url) {
         // 章节图片接口偶发返回异常内容（CF 挑战页/错误 HTML/半截响应），
-        // 直接 eval 会抛异常导致 App 报「解析错误」。用带 try-catch 的
-        // evalDecryptVar 并加结果校验：解不出 http 图片 URL 就返回 null，
-        // 让 App 显示无图/重试，而不是整页崩溃。刷新重新请求即可恢复。
-        var result;
-        try {
-            result = evalDecryptVar(html, '');
-        } catch (e) {
-            log('[lazy] YY漫画: eval解包异常，响应可能被拦截 path=' + String(url || '').slice(0, 80));
-            return null;
+        // 直接 eval 会抛异常导致 App 报「解析错误」。
+        // 策略：先解包；失败则用同步 fetch 重取一次 chapterimage.ashx（脚本自恢复，
+        // 无需用户手动刷新）；重试仍失败才返回 null（App 显示无图，不崩整页）。
+        var imageUrl = unpackLazyImage(html);
+        if (imageUrl) return imageUrl;
+
+        // 首次解包失败，自动重试一次
+        if (url && String(url).indexOf('http') === 0) {
+            try {
+                var retry = fetch(url, { headers: getHeaders(baseUrl) });
+                if (retry && retry.status === 200 && retry.body) {
+                    imageUrl = unpackLazyImage(retry.body);
+                    if (imageUrl) {
+                        log('[lazy] YY漫画: 首次解包失败，自动重试成功');
+                        return imageUrl;
+                    }
+                }
+            } catch (e) {
+                log('[lazy] YY漫画: 自动重试异常 ' + String(e.message || e).slice(0, 50));
+            }
         }
-        if (!result) {
-            log('[lazy] YY漫画: 解包为空，响应可能被拦截 path=' + String(url || '').slice(0, 80));
-            return null;
-        }
-        var imageUrl = String(result).split(',')[0].trim();
-        if (imageUrl.indexOf('http') !== 0) {
-            log('[lazy] YY漫画: 解包结果非图片URL ' + imageUrl.slice(0, 60));
-            return null;
-        }
-        return imageUrl;
+        log('[lazy] YY漫画: 解包失败且重试无效 path=' + String(url || '').slice(0, 80));
+        return null;
     }
 })());
