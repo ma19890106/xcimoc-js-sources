@@ -52,6 +52,27 @@ function saveCfCookie(resp) {
     return;
 }
 
+// 失败信号：解析失败时写一次 state + 每会话最多一条日志（避免分类页那种刷屏）。
+// 日志不含 cookie，仅含阶段与 URL 片段，便于真机出问题时定位是哪一层掉的。
+var FAIL_KEY = 'ykmh_last_fail';
+var _failLogged = false;
+function recordFail(stage, url) {
+    var snippet = String(url || '').replace(/^https?:\/\/[^\/]+/, '').slice(0, 120);
+    try {
+        setState(FAIL_KEY, JSON.stringify({ t: Date.now(), stage: stage, url: snippet }));
+    } catch (e) { }
+    if (!_failLogged) {
+        _failLogged = true;
+        try { log('[ykmh] 图片解析失败 stage=' + stage + ' url=' + snippet); } catch (e) { }
+    }
+}
+
+// 第三层兜底只收本站图片：排除广告/推荐位外链，避免把无关图当正文图交出去。
+function isSiteImage(u) {
+    var host = String(u || '').replace(/^https?:\/\//i, '').split('/')[0].split(':')[0].toLowerCase();
+    return host === 'ykmh.net' || /\.ykmh\.net$/.test(host);
+}
+
 var SOURCE = installSource(new (class extends MangaSource {
     constructor() {
         super({
@@ -182,6 +203,7 @@ var SOURCE = installSource(new (class extends MangaSource {
             if (u.indexOf('//') === 0) return 'https:' + u;
             return mHost.replace(/\/$/, '') + (u.indexOf('/') === 0 ? u : '/' + u);
         }
+        var failStage = '';
         function extract(doc) {
             var list = [];
             try {
@@ -204,17 +226,22 @@ var SOURCE = installSource(new (class extends MangaSource {
                         if (fu) list.push({ url: fu, lazy: false });
                     }
                 }
-                // 第三层：全页 img 兜底
+                // 第三层：全页 img 兜底。这是最容易误抓广告/推荐位图的一层，
+                // 加两道校验：① 只收本站 ykmh.net 域名；② 至少 2 张才认（1 张基本是装饰/误抓）。
                 if (!list.length) {
                     var all = DOM(doc).select('img');
                     for (var k = 0; k < all.length; k++) {
                         var s = all[k].attr('data-src') || all[k].src() || '';
                         if (!s || /cover|avatar|logo|icon|banner|pageTip|default/i.test(s)) continue;
                         var f = full(s);
-                        if (f) list.push({ url: f, lazy: false });
+                        if (f && isSiteImage(f)) list.push({ url: f, lazy: false });
+                    }
+                    if (list.length === 1) {
+                        failStage = 'fallback-single';
+                        list = [];
                     }
                 }
-            } catch (e) { /* 坏响应，交给外层重试 */ }
+            } catch (e) { failStage = 'extract-exception'; /* 坏响应，交给外层重试 */ }
             return list;
         }
         var list = extract(html);
@@ -226,6 +253,7 @@ var SOURCE = installSource(new (class extends MangaSource {
             || /Just a moment|Attention Required|cf-browser-verification|challenges\.cloudflare|Connect Error|访问验证|安全验证/i.test(s.slice(0, 3000))
             || (s.indexOf('chapterImages') < 0 && s.indexOf('<img') < 0);
         if (!list.length && looksBad && lastImagesUrl && lastImagesUrl.indexOf('http') === 0) {
+            failStage = '';
             try {
                 var retryHeaders = cfHeaders();
                 var retry = fetch(lastImagesUrl, { headers: retryHeaders });
@@ -237,7 +265,11 @@ var SOURCE = installSource(new (class extends MangaSource {
                 if (retry && retry.status === 200 && retry.body) {
                     list = extract(retry.body);
                 }
-            } catch (e) { /* 重试失败，安全返回空列表 */ }
+            } catch (e) { failStage = 'retry-exception'; /* 重试失败，安全返回空列表 */ }
+        }
+        // 最终仍无图才记录失败信号：写 state 供排查，每会话只 log 一次不刷屏。
+        if (!list.length) {
+            recordFail(failStage || (looksBad ? 'bad-response' : 'no-image'), lastImagesUrl);
         }
         return list;
     }
