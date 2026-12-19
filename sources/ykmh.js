@@ -175,9 +175,14 @@ var SOURCE = installSource(new (class extends MangaSource {
             return list;
         }
         var list = extract(html);
-        // 三层都没解出图片：章节页可能是偶发坏响应（CF 页/半截 HTML），
-        // 用缓存的章节页 URL 同步 fetch 重取一次再解包（脚本自恢复，无需手动刷新）。
-        if (!list.length && lastImagesUrl && lastImagesUrl.indexOf('http') === 0) {
+        // 仅当 html 明显是坏响应时才重试（CF 挑战页/错误页/半截响应），
+        // 避免正常章节页解包出 0 图时也重试、白白多一次网络往返导致加载慢。
+        // 正常章节页有 chapterImages 或正文 img 结构，即使解出 0 图也不重试。
+        var s = String(html || '');
+        var looksBad = s.length < 500
+            || /Just a moment|Attention Required|cf-browser-verification|challenges\.cloudflare|Connect Error|访问验证|安全验证/i.test(s.slice(0, 3000))
+            || (s.indexOf('chapterImages') < 0 && s.indexOf('<img') < 0);
+        if (!list.length && looksBad && lastImagesUrl && lastImagesUrl.indexOf('http') === 0) {
             try {
                 var retry = fetch(lastImagesUrl, { headers: { referer: mHost + '/', 'user-agent': IMG_UA } });
                 if (retry && retry.status === 200 && retry.body) {
