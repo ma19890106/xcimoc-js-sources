@@ -50,6 +50,53 @@ var SOURCE = installSource(new (class extends MangaSource {
         return list;
     }
 
+    getCategories() {
+        return {
+            composite: true,
+            pageSize: 12,
+            format: '/manga-list-{subject}-0-0-p{page}/',
+            allValue: '0',
+            subject: [
+                { title: '全部', value: '0' },
+                { title: '熱血', value: '31' },
+                { title: '戀愛', value: '26' },
+                { title: '校園', value: '1' },
+                { title: '冒險', value: '2' },
+                { title: '科幻', value: '25' },
+                { title: '生活', value: '11' },
+                { title: '懸疑', value: '17' },
+                { title: '魔法', value: '15' },
+                { title: '運動', value: '34' }
+            ]
+        };
+    }
+
+    getCategoryRequest(format, page) {
+        // format 是相对路径，拼成完整 URL；占位符由宿主替换
+        var url = format.indexOf('http') === 0 ? format : baseUrl + '/' + format.replace(/^\//, '');
+        return { url: url, headers: getHeaders() };
+    }
+
+    parseCategory(html, page) {
+        var list = [];
+        var body = DOM(html);
+        var nodes = body.select('ul.mh-list > li');
+        for (var i = 0; i < nodes.length; i++) {
+            var node = nodes[i];
+            var href = node.href('h2.title > a') || node.href('a') || '';
+            var cid = href.replace(/\//g, '');
+            if (!cid) continue;
+            list.push({
+                cid: cid,
+                title: node.text('h2.title'),
+                cover: node.src('img.mh-cover'),
+                update: node.text('p.chapter > a'),
+                author: null
+            });
+        }
+        return list;
+    }
+
     getInfoRequest(cid) {
         return { url: this.getUrl(cid), headers: getHeaders() };
     }
