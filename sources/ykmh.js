@@ -324,7 +324,8 @@ var SOURCE = installSource(new (class extends MangaSource {
     }
 
     getHeader() {
-        // 图片下载器兜底头：同样带 CF cookie + 配套 UA，保持与图片项 headers 一致。
-        return cfHeaders();
+        // 恢复到 1.0.9 的固定头：1.1.0 曾改成 cfHeaders()，是图片阶段唯一未回退的改动。
+        // 章节列表靠回退 1.0.9 基线修好，这里同样回退，避免图片下载头带失效 cookie/不匹配 UA。
+        return { Referer: mHost + '/', 'user-agent': IMG_UA };
     }
 })());
