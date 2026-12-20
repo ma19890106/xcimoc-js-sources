@@ -70,10 +70,10 @@ var SOURCE = installSource(new (class extends MangaSource {
             webConfig: {
                 // 站点全站 Cloudflare 交互验证：每个阶段都显式开启 CF 处理 + 允许弹出验证界面给用户处理。
                 // 同一站点验证一次后 Cookie 会落盘复用，后续搜索/详情/图片免验证。
-                search: { useWebParser: true, autoScroll: false, handleCloudflare: true, cloudflareTimeoutMs: 180000, interactiveChallenge: true },
-                info: { useWebParser: true, autoScroll: false, handleCloudflare: true, cloudflareTimeoutMs: 180000, interactiveChallenge: true },
-                chapter: { useWebParser: true, autoScroll: false, handleCloudflare: true, cloudflareTimeoutMs: 180000, interactiveChallenge: true },
-                images: { useWebParser: true, autoScroll: false, handleCloudflare: true, cloudflareTimeoutMs: 180000, interactiveChallenge: true }
+                search: { useWebParser: true, autoScroll: false, handleCloudflare: true, cloudflareTimeoutMs: 25000, interactiveChallenge: true },
+                info: { useWebParser: true, autoScroll: false, handleCloudflare: true, cloudflareTimeoutMs: 25000, interactiveChallenge: true },
+                chapter: { useWebParser: true, autoScroll: false, handleCloudflare: true, cloudflareTimeoutMs: 25000, interactiveChallenge: true },
+                images: { useWebParser: true, autoScroll: false, handleCloudflare: true, cloudflareTimeoutMs: 25000, interactiveChallenge: true }
             }
         });
     }

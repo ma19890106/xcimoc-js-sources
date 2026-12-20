@@ -81,14 +81,14 @@
     {
       "type": 101,
       "title": "包子漫画",
-      "version": "1.1.4",
+      "version": "1.1.5",
       "url": "sources/baozi.js",
       "baseUrl": "https://www.baozimh.com"
     },
     {
       "type": 103,
       "title": "MYCOMIC",
-      "version": "1.1.4",
+      "version": "1.1.5",
       "url": "sources/mycomic.js",
       "baseUrl": "https://mycomic.com"
     },
