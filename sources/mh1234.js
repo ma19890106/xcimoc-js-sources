@@ -201,4 +201,153 @@ var SOURCE = installSource(new (class extends MangaSource {
         }
         return extract(html);
     }
+    getCategories() {
+        return {
+            composite: true,
+            format: '{"subject":"{subject}","progress":"{progress}","order":"{order}","page":"{page}"}',
+            subject: [
+                { title: '全部', value: '' },
+                { title: '恋爱', value: '17' },
+                { title: '搞笑', value: '13' },
+                { title: '日漫', value: '240' },
+                { title: '其他', value: '97' },
+                { title: '热血', value: '6' },
+                { title: '都市', value: '31' },
+                { title: '国漫', value: '257' },
+                { title: '少女', value: '187' },
+                { title: '科幻', value: '8' },
+                { title: '魔幻', value: '69' },
+                { title: '奇幻', value: '96' },
+                { title: '冒险', value: '7' },
+                { title: '生活', value: '29' },
+                { title: '韩漫', value: '209' },
+                { title: '纯爱', value: '77' },
+                { title: '少年', value: '204' },
+                { title: '校园', value: '11' },
+                { title: '耽美', value: '16' },
+                { title: '古风', value: '28' },
+                { title: '剧情', value: '84' },
+                { title: '喜剧', value: '380' },
+                { title: '日常', value: '104' },
+                { title: '悬疑', value: '18' },
+                { title: '玄幻', value: '10' },
+                { title: '格斗', value: '94' },
+                { title: '穿越', value: '14' },
+                { title: '恐怖', value: '19' },
+                { title: '武侠', value: '66' },
+                { title: '灵异', value: '26' },
+                { title: '大女主', value: '172' },
+                { title: '百合', value: '27' },
+                { title: '推理', value: '112' },
+                { title: '战斗', value: '107' },
+                { title: '治愈', value: '67' },
+                { title: '侦探', value: '80' },
+                { title: '竞技', value: '23' },
+                { title: '重生', value: '171' },
+                { title: '系统', value: '173' },
+                { title: '逆袭', value: '126' },
+                { title: '短篇', value: '354' },
+                { title: '浪漫', value: '100' },
+                { title: '职场', value: '73' },
+                { title: '动作', value: '21' },
+                { title: '魔法', value: '95' },
+                { title: '后宫', value: '15' },
+                { title: 'ABO', value: '285' },
+                { title: '体育', value: '132' },
+                { title: '青春', value: '99' },
+                { title: '总裁', value: '170' },
+                { title: '霸总', value: '9' },
+                { title: '复仇', value: '124' },
+                { title: '架空', value: '25' },
+                { title: '西幻', value: '224' },
+                { title: '现代', value: '222' },
+                { title: '宫廷', value: '136' },
+                { title: '异能', value: '108' },
+                { title: '欧风', value: '228' },
+                { title: '神鬼', value: '74' },
+                { title: '蔷薇', value: '93' },
+                { title: '美食', value: '89' },
+                { title: '欢乐向', value: '70' },
+                { title: '欧美', value: '258' },
+                { title: '唯美', value: '65' },
+                { title: '四格', value: '83' },
+                { title: '女神', value: '226' },
+                { title: '励志', value: '24' },
+                { title: '故事漫画', value: '60' },
+                { title: '战争', value: '20' },
+                { title: '脑洞', value: '90' },
+                { title: '修真', value: '12' },
+                { title: '社会', value: '150' },
+                { title: '萌系', value: '85' },
+                { title: '高甜', value: '181' },
+                { title: '妖怪', value: '177' },
+                { title: '年下', value: '387' },
+                { title: '修仙', value: '178' },
+                { title: '轻小说', value: '79' },
+                { title: '末日', value: '175' },
+                { title: '怪物', value: '176' },
+                { title: '历史', value: '72' },
+                { title: '改编', value: '188' },
+                { title: '游戏', value: '143' },
+                { title: '神仙', value: '174' },
+                { title: '神魔', value: '149' },
+                { title: '惊悚', value: '117' },
+                { title: '娱乐圈', value: '128' },
+                { title: '东方', value: '86' },
+                { title: '轻松', value: '103' },
+                { title: '权谋', value: '137' },
+                { title: '宫斗', value: '161' },
+                { title: 'SM', value: '384' },
+                { title: '同人', value: '22' },
+                { title: '多攻', value: '391' },
+                { title: '明星', value: '75' },
+                { title: '音乐', value: '278' },
+                { title: '仙侠', value: '82' },
+                { title: '机甲', value: '133' },
+                { title: '偶像', value: '201' },
+                { title: '虐心', value: '68' },
+                { title: '正能量', value: '283' }
+            ],
+            progress: [
+                { title: '全部', value: '' }, { title: '连载', value: '1' }, { title: '完结', value: '2' }
+            ],
+            order: [
+                { title: '最新', value: 'id' }, { title: '热门', value: 'hits' }, { title: '更新', value: 'addtime' }
+            ]
+        };
+    }
+
+    getCategoryRequest(format, page) {
+        // 宿主已把 format 模板占位符替换成所选值；组装 /category/tags/{tag}/finish/{s}/order/{o}/page/{p}
+        var opts = {};
+        try { opts = JSON.parse(format || '{}'); } catch (e) { opts = {}; }
+        var tag = opts.subject || '0';
+        var url = mHost + 'category/tags/' + tag;
+        if (opts.progress) url += '/finish/' + opts.progress;
+        if (opts.order && opts.order !== 'id') url += '/order/' + opts.order;
+        url += '/page/' + (page > 1 ? page : 1);
+        return { url: url, headers: pageHeaders() };
+    }
+
+    parseCategory(html, page) {
+        var list = [];
+        var seen = {};
+        try {
+            var body = DOM(html);
+            var cards = body.select('article.comic-card');
+            for (var i = 0; i < cards.length; i++) {
+                var href = cards[i].href('a.comic-card__link') || cards[i].href('a') || '';
+                var m = /\/comic\/(\d+)\.html/.exec(href);
+                if (!m || seen[m[1]]) continue;
+                seen[m[1]] = 1;
+                list.push({
+                    cid: m[1],
+                    title: cards[i].text('h3.comic-card__title') || cards[i].text('h3'),
+                    cover: full(cards[i].attr('img.comic-card__image', 'data-src') || cards[i].attr('img', 'data-src') || cards[i].src('img'))
+                });
+            }
+        } catch (e) { /* 安全返回 */ }
+        return list;
+    }
+
 })());
