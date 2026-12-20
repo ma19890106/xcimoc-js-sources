@@ -110,33 +110,35 @@ var SOURCE = installSource(new (class extends MangaSource {
                 path = String(path || '').trim();
                 title = String(title || '').trim();
                 if (!path || !title || seen[path]) return;
-                if (title.indexOf('APP观看') >= 0) return;
+                if (title.indexOf('APP观看') >= 0 || title.indexOf('开始阅读') >= 0) return;
                 seen[path] = 1;
                 list.push({ title: title, path: path, group: '' });
             }
-            // 新版：/go/{token}
-            var links = body.select('.mint-chapter-grid a[href^="/go/"], .mint-chapter-grid a[href*="/go/"]');
+            // 只抓章节容器内的链接，绝不全页扫 a[href*="/comic/"]——
+            // 长篇（如海贼王）全页有 2500+ 重复链接，会卡死宿主。
+            // 新版：.mint-chapter-grid 里的 <a href="/go/{token}">
+            var links = body.select('#mintChapterPanel .mint-chapter-grid a[href*="/go/"]');
             for (var i = 0; i < links.length; i++) {
                 var href = links[i].href() || '';
                 var m = /\/go\/([A-Za-z0-9+/=_-]+)/.exec(href);
                 if (m) add(m[1], links[i].text());
             }
+            // 现行结构：.mint-chapter-grid 里的 <a href="/comic/{id}/{chap}.html" data-chapter-id>
+            if (!list.length) {
+                var cur = body.select('#mintChapterPanel .mint-chapter-grid a[data-chapter-id]');
+                for (var j = 0; j < cur.length; j++) {
+                    var h = cur[j].href() || '';
+                    var m2 = /\/comic\/(\d+)\/(\d+)\.html/.exec(h);
+                    if (m2) add(m2[1] + '_' + m2[2], cur[j].text());
+                }
+            }
             // 旧版：.chapter-list a.chapter-item
             if (!list.length) {
                 var old = body.select('.chapter-list a.chapter-item');
-                for (var j = 0; j < old.length; j++) {
-                    var h = old[j].href() || '';
-                    var mm = /\/go\/([A-Za-z0-9+/=_-]+)/.exec(h);
-                    if (mm) add(mm[1], old[j].text('.chapter-title') || old[j].text());
-                }
-            }
-            // 更旧版：/comic/{id}/{chap}.html
-            if (!list.length) {
-                var all = body.select('a[href*="/comic/"]');
-                for (var k = 0; k < all.length; k++) {
-                    var hh = all[k].href() || '';
-                    var m3 = /\/comic\/(\d+)\/(\d+)\.html/.exec(hh);
-                    if (m3) add(m3[1] + '_' + m3[2], all[k].text() || ('第' + m3[2] + '话'));
+                for (var k = 0; k < old.length; k++) {
+                    var ho = old[k].href() || '';
+                    var m3 = /\/go\/([A-Za-z0-9+/=_-]+)/.exec(ho);
+                    if (m3) add(m3[1], old[k].text('.chapter-title') || old[k].text());
                 }
             }
         } catch (e) { /* 安全返回 */ }

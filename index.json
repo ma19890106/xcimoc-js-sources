@@ -32,7 +32,7 @@
     {
       "type": 49,
       "title": "漫画台",
-      "version": "1.0.2",
+      "version": "1.0.3",
       "url": "sources/manhuatai.js",
       "baseUrl": "https://www.kanman.com"
     },
@@ -116,7 +116,7 @@
     {
       "type": 108,
       "title": "G社漫畫",
-      "version": "1.0.2",
+      "version": "1.0.3",
       "url": "sources/godamanhua.js",
       "baseUrl": "https://m.g-mh.org"
     },
@@ -214,7 +214,7 @@
     {
       "type": 125,
       "title": "178漫画网",
-      "version": "1.0.2",
+      "version": "1.0.3",
       "url": "sources/manhua178.js",
       "baseUrl": "https://www.patternrecognition.cn"
     },
@@ -235,7 +235,7 @@
     {
       "type": 128,
       "title": "漫画1234",
-      "version": "1.0.2",
+      "version": "1.0.3",
       "url": "sources/mh1234.js",
       "baseUrl": "https://m.wmh1234.com"
     }
