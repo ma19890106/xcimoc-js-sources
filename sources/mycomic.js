@@ -1,4 +1,9 @@
-const baseUrl = 'https://mycomic.com';
+// 站点实际入口是 /cn（Venera 官方源同样用 https://mycomic.com/cn），
+// 旧版脚本用 /comics、/chapters 是错的；图片走 biccam.com 图床。
+const siteBase = 'https://mycomic.com';
+const baseUrl = siteBase + '/cn';
+const CDN_HOST = 'biccam.com';
+const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
 function isFinishText(text) {
     return text !== null && (text.indexOf('完结') >= 0 || text.indexOf('Completed') >= 0 || text.indexOf('完結') >= 0);
@@ -11,14 +16,32 @@ function unescapeJava(s) {
         .replace(/\\"/g, '"').replace(/\\\\/g, '\\');
 }
 
+// 从 HTML <meta> 取内容（站点标题/封面/简介/作者都在 meta 里，比 DOM 选择器稳）
+function metaContent(html, name) {
+    var s = String(html || '');
+    var m = new RegExp('<meta[^>]*?(?:name|property)=["\']' + name + '["\'][^>]*?content=["\']([^"\']*)["\']', 'i').exec(s);
+    if (m) return m[1];
+    m = new RegExp('<meta[^>]*?content=["\']([^"\']*)["\'][^>]*?(?:name|property)=["\']' + name + '["\']', 'i').exec(s);
+    return m ? m[1] : '';
+}
+
+function comicHeaders(referer) {
+    return {
+        'user-agent': UA,
+        'referer': referer || (siteBase + '/'),
+        'accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
+        'accept-language': 'zh-CN,zh;q=0.9,en-US;q=0.8,en;q=0.7'
+    };
+}
+
 var SOURCE = installSource(new (class extends MangaSource {
     constructor() {
         super({
             type: 103,
             title: 'MYCOMIC',
-            baseUrl: 'https://mycomic.com',
+            baseUrl: siteBase,
             hosts: ['mycomic.com'],
-            // 有cloudflare防护，默认不启用
+            // 有 Cloudflare 防护：默认不启用，需 WebView 完成一次验证
             defaultEnable: false,
             webConfig: {
                 search: { useWebParser: true, autoScroll: false, interactiveChallenge: true },
@@ -32,28 +55,31 @@ var SOURCE = installSource(new (class extends MangaSource {
     getSearchRequest(keyword, page) {
         if (page !== 1) return null;
         return {
-            url: baseUrl + '/comics?q=' + keyword + '&page=' + page,
-            headers: {
-                'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36 Edg/136.0.0.0'
-            }
+            url: baseUrl + '/comics?q=' + encodeURIComponent(keyword) + '&page=' + page,
+            headers: comicHeaders()
         };
     }
 
     parseSearch(html, page) {
         var list = [];
         var body = DOM(html);
-        var nodes = body.select('.grid > .group');
+        var nodes = body.select('a[href*="/cn/comics/"]');
+        var seen = {};
         for (var i = 0; i < nodes.length; i++) {
             var node = nodes[i];
-            var href = node.href('div > a') || '';
-            var parts = href.split('/');
-            var cover = node.attr('div > a > img', 'data-src');
-            if (!cover) cover = node.src('div > a > img');
+            var href = node.href() || '';
+            var m = /\/cn\/comics\/(\d+)/.exec(href);
+            if (!m || seen[m[1]]) continue;
+            var cid = m[1];
+            var cover = node.attr('img', 'data-src') || node.src('img') || '';
+            var title = node.attr('img', 'alt') || node.text() || cid;
+            if (!cover || cover.indexOf(CDN_HOST) < 0) continue;
+            seen[cid] = true;
             list.push({
-                cid: parts[parts.length - 1],
-                title: node.text('[data-flux-subheading]'),
+                cid: cid,
+                title: decodeURIComponent(String(title).trim()),
                 cover: cover,
-                update: '',
+                update: node.text('div.truncate') || '',
                 author: ''
             });
         }
@@ -65,63 +91,90 @@ var SOURCE = installSource(new (class extends MangaSource {
     }
 
     getInfoRequest(cid) {
-        return { url: this.getUrl(cid), headers: { Referer: baseUrl + '/' } };
+        return { url: this.getUrl(cid), headers: comicHeaders(siteBase + '/') };
     }
 
     parseInfo(html, cid) {
-        var cards = DOM(html).select('[data-flux-card]');
-        var body = cards.length ? cards[0] : DOM(html);
+        var s = String(html || '');
+        var title = metaContent(s, 'og:title') || cid;
+        title = String(title).replace(/\s*-\s*MYCOMIC.*$/, '').trim();
+        var cover = metaContent(s, 'og:image') || (siteBase + '/' + CDN_HOST + '/comics/' + cid + '.jpg');
+        var intro = metaContent(s, 'description');
+        var author = metaContent(s, 'author');
+        var keywords = metaContent(s, 'keywords');
+        var tags = [];
+        var kws = String(keywords || '').split(',');
+        var countryMap = { '日本': 1, '内地': 1, '韩国': 1, '欧美': 1, '港台': 1, '其他': 1 };
+        var audienceMap = { '少年': 1, '少女': 1, '青年': 1, '儿童': 1, '通用': 1 };
+        for (var i = 0; i < kws.length; i++) {
+            var kw = kws[i].trim();
+            if (!kw) continue;
+            if (countryMap[kw] || audienceMap[kw] || tags.indexOf(kw) < 0) tags.push(kw);
+        }
+        if (author && tags.indexOf(author) < 0) tags.push(author);
         return {
-            title: body.text('[data-flux-heading]'),
-            cover: body.src('div > img'),
-            author: body.text('.grow > div > div > span'),
-            intro: body.text('.grow > div:nth-child(5)'),
-            update: body.attr('time', 'datetime'),
-            finish: isFinishText(body.text('[data-flux-badge]'))
+            title: title,
+            cover: cover,
+            author: author,
+            intro: intro,
+            update: '',
+            finish: isFinishText(s),
+            tags: tags
         };
     }
 
     parseChapter(html, comicJson) {
         var list = [];
-        var body = DOM(html);
-        var chapterNodes = body.select("[x-data*='chapters:']");
-        var chapterTypes = body.select("[x-data*='chapters:'] > [data-flux-subheading] > div");
-        for (var k = 0; k < chapterTypes.length && k < chapterNodes.length; k++) {
-            var type = chapterTypes[k].text();
-            var xdata = chapterNodes[k].attr('x-data') || '';
-            var chaptersJson = match('chapters:\\s*(\\[.*?\\])', xdata, 1);
-            if (!chaptersJson) continue;
+        var s = String(html || '');
+        // 章节列表在 Alpine.js 的 x-data 属性里：chapters: [{id,title},...]
+        var m = /chapters:\s*(\[[\s\S]*?\])/.exec(s);
+        if (m) {
             try {
-                var chaptersData = JSON.parse(chaptersJson);
-                for (var j = 0; j < chaptersData.length; j++) {
+                var arr = JSON.parse(m[1]);
+                for (var i = 0; i < arr.length; i++) {
                     list.push({
-                        title: unescapeJava(chaptersData[j].title),
-                        path: chaptersData[j].id,
-                        group: type
+                        title: unescapeJava(String(arr[i].title || '')),
+                        path: String(arr[i].id),
+                        group: ''
                     });
                 }
-            } catch (e) { /* ignore */ }
+            } catch (e) { /* 解析失败走 DOM 兜底 */ }
+        }
+        if (!list.length) {
+            var nodes = DOM(s).select('a[href*="/cn/chapters/"]');
+            var seen = {};
+            for (var j = 0; j < nodes.length; j++) {
+                var cm = /\/cn\/chapters\/(\d+)/.exec(nodes[j].href() || '');
+                if (!cm || seen[cm[1]]) continue;
+                seen[cm[1]] = true;
+                var t = (nodes[j].text() || '').trim();
+                if (t) list.push({ title: t, path: cm[1], group: '' });
+            }
         }
         return list;
     }
 
     getImagesRequest(cid, path) {
-        return { url: format('%s/chapters/%s', baseUrl, path), headers: { Referer: baseUrl + '/' } };
+        return {
+            url: baseUrl + '/chapters/' + path,
+            headers: comicHeaders(siteBase + '/cn/comics/' + cid)
+        };
     }
 
     parseImages(html) {
         var list = [];
         var body = DOM(html);
-        var nodes = body.select('div > div > div > img[x-ref^=page-]');
-        for (var i = 1; i <= nodes.length; i++) {
-            var imgUrl = nodes[i - 1].src();
-            if (!imgUrl) imgUrl = nodes[i - 1].attr('data-src');
-            list.push({ url: imgUrl, lazy: false });
+        var nodes = body.select('img.page');
+        if (!nodes.length) nodes = body.select('img');
+        for (var i = 0; i < nodes.length; i++) {
+            var src = nodes[i].attr('data-src') || nodes[i].src() || '';
+            if (!src || src.indexOf(CDN_HOST) < 0) continue;
+            list.push({ url: src, lazy: false });
         }
         return list;
     }
 
     getHeader() {
-        return { referer: baseUrl + '/' };
+        return comicHeaders();
     }
 })());
