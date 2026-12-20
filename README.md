@@ -29,7 +29,7 @@
 | 漫画台 | 49 | 启用 WebView 渲染刷新图片 auth_key，parseImages 从渲染后 DOM 提取有效 URL | 1.0.1 → 1.0.2 |
 | 优酷漫画 | 91 | 修复搜索结果 cid 提取（链接尾部斜杠导致空 cid）。后续针对偶发「解析错误」与加载慢逐项加固：详情/章节/搜索加 try-catch 兜底（坏响应不崩）；图片链路对齐 Venera——相对路径改拼主站 `m.ykmh.net`（原 CF 图床域名慢/易被拦）、图片阶段换 iPhone Safari UA、三层解析兜底；章节页偶发坏响应时同步 fetch 自动重试一次（仅在坏响应时触发，正常页不重试）；**CF cookie 持久化**——过验证后存 `cf_clearance` + 配套 UA，后续章节免挑战（真机验证：首次及后续均变快、不再弹解析错误）；1.0.8 加固图片兜底——全页 img 兜底层只收本站 `ykmh.net` 域名并过滤单图误抓，连续失败时写 state + 每会话一条日志供排查 | 1.0.1 → 1.0.8 |
 | 动漫屋 | 5 | 对齐极速漫画的经验：章节补分组（连载/番外）并按组内倒序输出（原来整体反转会把组顺序也倒过来）；版权下架漫画简介显示「【本站已下架，请全网搜索】」；图片 Referer 三处统一为 m 域章节页（原来兜底是 www 域，图片 CDN 会 500）。搜索仍走原有 API 未改 | 1.0.6 → 1.0.7 |
-| MangaBZ | 82 | 站点 2026 改版全链路重写：搜索 `.mh-item`→`.manga-item`、详情 `.detail-info-*`→`.detail-main-*`、章节 `#chapterlistload`→`.detail-list-item`、图片改 eval 解包 `newImgs`；搜索关键词 URL 编码。注：脚本全链路测试通过，但 App 内请求该站失败（http/https 均如此），疑似宿主网络层问题 | 1.0.0 → 1.0.5 |
+| MangaBZ | 82 | 站点 2026 改版全链路重写：搜索 `.mh-item`→`.manga-item`、详情 `.detail-info-*`→`.detail-main-*`、章节 `#chapterlistload`→`.detail-list-item`、图片改 eval 解包 `newImgs`；搜索关键词 URL 编码。1.0.7 修 App 内看图失败：`getImagesRequest` 补浏览器 UA（站点对 UA 敏感——带 Android UA 返回 `newImgs` 完整图片直链，不带 UA/桌面 UA 返回旧签名页走 `chapterimage.ashx`+时间戳的 lazy 路径易失败），全源统一安卓 UA，图片请求带详情页 Referer | 1.0.0 → 1.0.7 |
 | 动漫啦 | 122 | **新增源**。站点 2026-10 改版 v3，按当前实测重写选择器；分类拆为题材/地区/状态三个独立下拉（站点不支持多维度叠加）；修 `getChapterRequest` 参数签名（宿主传 `(html, cid)`）导致的解析错误 | 新增 1.0.4 |
 | 看漫画 | 124 | **新增源**。m.kanman.com，搜索/分类走 JSON API；详情服务端渲染；章节 `#js_chapter_list` 全量在 HTML（前端只显 20 条但源码全量），统一倒序输出；图片从内联 `chapter_img_list` 解包；分类含题材+排序两个维度（地区类 API 空数据，未做）。站点对部分版权漫画（如斗破苍穹）搜索返回 0 条，属站点资源缺失 | 1.0.1 |
 | 178漫画网 | 125 | **新增源**。图源不稳定；分类含题材+状态（连载/完结）两个维度；auth_key 是静态签名、有有限时效，超过 48 小时即失效（刷新也拿不到新 key），简介与章节页显示「【图片已丢失，请全网搜索】」 | 1.0.2 |

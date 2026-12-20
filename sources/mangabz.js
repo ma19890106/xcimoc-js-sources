@@ -1,3 +1,9 @@
+// 站点（Cloudflare）对请求 UA 敏感：带浏览器 UA 请求章节页会返回 eval 打包的
+// newImgs 完整图片直链（稳定）；不带 UA / 用桌面 UA 则返回旧的 MANGABZ_VIEWSIGN
+// 签名页，需走 chapterimage.ashx + _dt 时间戳的 lazy 路径（App 内容易失败）。
+// 全源统一用这个 Android Chrome UA（与 getSearchRequest 一致）。
+const MOBILE_UA = 'Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36';
+
 function getValFromRegex(html, keyword, searchfor) {
     var m = new RegExp('var\\s+' + keyword + '\\s*=\\s*' + searchfor + '\\s*;').exec(html);
     return m ? m[1] : null;
@@ -49,7 +55,7 @@ var SOURCE = installSource(new (class extends MangaSource {
         return {
             url: url,
             headers: {
-                'User-Agent': 'Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36',
+                'User-Agent': MOBILE_UA,
                 'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
                 'Accept-Language': 'zh-CN,zh;q=0.9,en;q=0.8',
                 'Cache-Control': 'no-cache',
@@ -132,7 +138,13 @@ var SOURCE = installSource(new (class extends MangaSource {
     }
 
     getImagesRequest(cid, path) {
-        return { url: 'https://www.mangabz.com/' + path + '/' };
+        return {
+            url: 'https://www.mangabz.com/' + path + '/',
+            headers: {
+                'User-Agent': MOBILE_UA,
+                'Referer': 'https://www.mangabz.com/' + (cid || '') + '/'
+            }
+        };
     }
 
     parseImages(html, chapterJson) {
@@ -200,6 +212,6 @@ var SOURCE = installSource(new (class extends MangaSource {
     }
 
     getHeader() {
-        return { Referer: 'https://www.mangabz.com/' };
+        return { 'User-Agent': MOBILE_UA, Referer: 'https://www.mangabz.com/' };
     }
 })());
