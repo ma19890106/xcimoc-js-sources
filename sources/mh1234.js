@@ -159,23 +159,28 @@ var SOURCE = installSource(new (class extends MangaSource {
         var s = String(html || '');
         function extract(doc) {
             var out = [];
+            // 正则优先：长篇阅读页会把整本目录（2500+ 个 a 标签）塞进来，Jsoup DOM 解析会卡死。
+            // 先在 .reader-content 区域内用正则取图；失败再退到全页正则；最后才用 DOM。
             try {
-                var body = DOM(doc);
-                var imgs = body.select('.reader-content img, .reader-image, img.lazy');
-                for (var i = 0; i < imgs.length; i++) {
-                    var u = imgs[i].attr('data-src') || imgs[i].attr('data-original') || imgs[i].src() || '';
-                    if (!u || u.indexOf('placeholder') >= 0) continue;
+                var scope = String(doc || '');
+                // reader-content 是 <main> 标签，内部有嵌套 div，不能用 </div> 截断；直接全页正则即可。
+                // 正文图一律用 data-src/data-original；封面在 hidden 的 metadata 里用普通 src —— 只认 data-* 即可排除封面。
+                var re = /<img[^>]+(?:data-src|data-original)="([^"]+)"[^>]*>/gi;
+                var m;
+                while ((m = re.exec(scope)) !== null) {
+                    var u = m[1];
+                    if (!u || /placeholder|logo|icon|cover|avatar/i.test(u)) continue;
                     var f = full(u);
                     if (f && /^https?:/.test(f) && out.indexOf(f) < 0) out.push({ url: f, lazy: false });
                 }
-            } catch (e) { /* 走正则兜底 */ }
+            } catch (e) { /* 走下一层 */ }
             if (!out.length) {
                 try {
-                    var re = /<img[^>]+(?:data-src|data-original|src)="([^"]+)"[^>]*>/gi;
-                    var m;
-                    while ((m = re.exec(doc)) !== null) {
-                        var u = m[1];
-                        if (!u || /placeholder|logo|icon|cover/i.test(u)) continue;
+                    var body = DOM(doc);
+                    var imgs = body.select('.reader-content img, .reader-image, img.lazy');
+                    for (var i = 0; i < imgs.length; i++) {
+                        var u = imgs[i].attr('data-src') || imgs[i].attr('data-original') || imgs[i].src() || '';
+                        if (!u || u.indexOf('placeholder') >= 0) continue;
                         var f = full(u);
                         if (f && /^https?:/.test(f) && out.indexOf(f) < 0) out.push({ url: f, lazy: false });
                     }
