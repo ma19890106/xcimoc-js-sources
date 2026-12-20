@@ -47,6 +47,17 @@ function warnChallengeOnce() {
     showToast('MYCOMIC 需先完成人机验证：启用源后点登录，用内置浏览器过一次验证再搜');
 }
 
+// 临时诊断项：搜索为空时放进结果列表，让用户直接看到状态（定位后移除）
+function diagItem(reason, detail) {
+    return {
+        cid: 'diag',
+        title: '[诊断] ' + reason + ' — ' + detail,
+        cover: '',
+        update: '',
+        author: 'MYCOMIC 诊断（非漫画，勿点）'
+    };
+}
+
 var SOURCE = installSource(new (class extends MangaSource {
     constructor() {
         super({
@@ -68,23 +79,32 @@ var SOURCE = installSource(new (class extends MangaSource {
     }
 
     getSearchRequest(keyword, page) {
-        if (page !== 1) return null;
         var url = baseUrl + '/comics?q=' + encodeURIComponent(keyword);
-        if (page > 1) url += '&page=' + page;
+        if (page && page > 1) url += '&page=' + page;
+        log('[mycomic] 发起搜索 page=' + page + ' url=' + url);
         return { url: url, headers: comicHeaders() };
     }
 
     parseSearch(html, page) {
         var list = [];
         var s = String(html || '');
-        // 一次性诊断：把搜索页实际收到的内容打出来，便于定位为空的原因（不刷屏，每次搜只打一条）
+        var cf = isCfChallenge(s);
+        var head = s.slice(0, 160).replace(/\s+/g, ' ');
+        // 诊断 log：一次搜索打两条——收到什么 + 解出几条。不刷屏。
+        log('[mycomic] 搜索收到 htmlLen=' + s.length + ' CF挑战=' + cf + ' 开头=' + head);
+        if (cf) {
+            warnChallengeOnce();
+            log('[mycomic] 结果=CF挑战页（人机验证未过）');
+            return [diagItem('验证未过', 'CF挑战页 htmlLen=' + s.length)];
+        }
+        var nodes = [];
         try {
-            var head = s.slice(0, 200).replace(/\s+/g, ' ');
-            log('[mycomic] search htmlLen=' + s.length + ' cf=' + isCfChallenge(s) + ' head=' + head);
-        } catch (e) { }
-        if (isCfChallenge(s)) { warnChallengeOnce(); return list; }
-        var body = DOM(html);
-        var nodes = body.select('a[href*="/cn/comics/"]');
+            var body = DOM(html);
+            nodes = body.select('a[href*="/cn/comics/"]');
+        } catch (e) {
+            log('[mycomic] DOM解析异常=' + e);
+        }
+        log('[mycomic] 卡片节点数=' + nodes.length);
         var seen = {};
         for (var i = 0; i < nodes.length; i++) {
             var node = nodes[i];
@@ -94,7 +114,6 @@ var SOURCE = installSource(new (class extends MangaSource {
             var cid = m[1];
             var cover = node.attr('img', 'data-src') || node.src('img') || '';
             var title = node.attr('img', 'alt') || node.text() || cid;
-            // 不再强制封面必须来自 biccam.com（站点可能换图床），有卡片就收
             seen[cid] = true;
             list.push({
                 cid: cid,
@@ -103,6 +122,12 @@ var SOURCE = installSource(new (class extends MangaSource {
                 update: node.text('div.truncate') || '',
                 author: ''
             });
+        }
+        log('[mycomic] 结果=解出' + list.length + '部');
+        // 解出 0 部时，返回一条诊断项：用户能在搜索列表里直接看到状态并截图，
+        // 不用去 App 里找日志入口。定位完成后移除。
+        if (!list.length) {
+            return [diagItem('无结果', '卡片节点=' + nodes.length + ' htmlLen=' + s.length)];
         }
         return list;
     }
