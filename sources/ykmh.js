@@ -162,33 +162,57 @@ var SOURCE = installSource(new (class extends MangaSource {
     }
 
     parseChapter(html, comicJson) {
+        var s = String(html || '');
         var list = [];
-        // 兜底：分组节点数量可能与标题不一致，异常响应时 group 为 undefined，
-        // 直接 group.select 会抛异常导致宿主报「解析错误」。逐组 try-catch 跳过坏组。
+        var seen = {};
+        // 章节链接去重并统一成裸路径（去掉域名与前导斜杠），getImagesRequest 会拼回主站。
+        function add(path, title, group) {
+            path = String(path || '').replace(/^https?:\/\/[^\/]+/, '').replace(/^\//, '');
+            if (!path || seen[path]) return;
+            seen[path] = 1;
+            list.push({ title: String(title || '').trim() || path, path: path, group: group || '' });
+        }
+        // 第一层：对齐 Venera 现行结构——站点章节在 ul#chapter-list-N 里，
+        // 分组名在 span.Title。旧选择器 div.chapter-body / ul.Drama 已对不上站点，
+        // 是「点进漫画/章节列表弹解析错误」的真正原因。
         try {
-            var body = DOM(html);
-            var types = body.select('div.comic-chapters > div > div > span.Title');
-            var groups = body.select('div.chapter-body');
-            for (var j = 0; j < types.length; j++) {
-                var group = groups[j];
-                if (!group) continue;
-                try {
-                    var type = types[j].text();
-                    var nodes = group.select('div.chapter-warp ul.Drama > li > a');
-                    for (var i = 0; i < nodes.length; i++) {
-                        var href = nodes[i].href() || '';
-                        // path 去掉前导斜杠，兼容绝对 URL 与裸路径
-                        var path = href.replace(/^https?:\/\/[^\/]+/, '').replace(/^\//, '');
-                        if (!path) continue;
-                        list.push({
-                            title: nodes[i].text(),
-                            path: path,
-                            group: type
-                        });
-                    }
-                } catch (e) { /* 单组异常，跳过不影响其他组 */ }
+            // 不强制外层 div.comic-chapters：站点分组容器层数会变，只认「span.Title + ul#chapter-list-N」组合更稳
+            var groupRe = /<span class="Title">([^<]+)<\/span>[\s\S]*?<ul id="chapter-list-(\d+)"[^>]*>([\s\S]*?)<\/ul>/g;
+            var gm;
+            while ((gm = groupRe.exec(s)) !== null) {
+                var g = String(gm[1]).trim();
+                var itemRe = /<li>\s*<a href="([^"]+)"[^>]*>\s*<span>([^<]+)<\/span>\s*<\/a>\s*<\/li>/g;
+                var im;
+                while ((im = itemRe.exec(gm[3])) !== null) {
+                    add(im[1], im[2], g === '连载列表' ? '' : g);
+                }
             }
-        } catch (e) { /* 整体异常，返回已解析列表或空列表 */ }
+        } catch (e) { /* 结构不匹配，走下一层 */ }
+        // 第二层：不分分组的扁平结构兜底（站点偶尔去掉分组容器）
+        if (!list.length) {
+            try {
+                var flatRe = /<li>\s*<a href="([^"]+)"[^>]*>\s*<span>([^<]+)<\/span>\s*<\/a>\s*<\/li>/g;
+                var fm;
+                while ((fm = flatRe.exec(s)) !== null) add(fm[1], fm[2], '');
+            } catch (e) { /* 走下一层 */ }
+        }
+        // 第三层：保留旧 DOM 选择器兜底，兼容尚未改版的页面
+        if (!list.length) {
+            try {
+                var body = DOM(html);
+                var types = body.select('div.comic-chapters > div > div > span.Title');
+                var groups = body.select('div.chapter-body');
+                for (var j = 0; j < types.length; j++) {
+                    var group = groups[j];
+                    if (!group) continue;
+                    try {
+                        var type = types[j].text();
+                        var nodes = group.select('div.chapter-warp ul.Drama > li > a');
+                        for (var i = 0; i < nodes.length; i++) add(nodes[i].href() || '', nodes[i].text(), type);
+                    } catch (e) { /* 单组异常，跳过不影响其他组 */ }
+                }
+            } catch (e) { /* 安全返回已解析列表 */ }
+        }
         return list;
     }
 
