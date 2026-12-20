@@ -252,19 +252,22 @@ var SOURCE = installSource(new (class extends MangaSource {
                     });
                 }
             }
-            // 诊断串：登陆态下章节仍空时可见（临时，定位后移除）
-            var t = loginToken();
-            var diag = '[状态 errno=' + (root.errno === undefined ? '?' : root.errno)
-                + ' 章节=' + chapters.length
-                + ' 登录=' + (t ? '是' : '否') + ']';
+            // 空壳漫画提示：站点 canRead=false 且无章节的条目（剧场版/画集/设定集等），
+            // 站点本身没上传章节，点进去必然空目录。跟动漫屋「本站已下架」同样处理，
+            // 在简介里说明，避免误以为脚本坏了。
+            var noChapters = (data.canRead === false) && chapters.length === 0;
+            var intro = data.description || '';
+            if (noChapters) {
+                intro = '【本站暂无可读章节，请换一部或全网搜索】' + (intro ? '\n' + intro : '');
+            }
             return {
                 title: data.title || cid || '',
                 cover: data.cover || '',
                 update: data.last_updatetime ? formatTimestamp(data.last_updatetime) : '',
                 author: author,
-                intro: (data.description || '') + ' ' + diag,
+                intro: intro,
                 tags: tags,
-                finish: isFinishText(String(data.status || '') + String(data.creativeWorkStatus || '')),
+                finish: noChapters ? true : isFinishText(String(data.status || '') + String(data.creativeWorkStatus || '')),
                 chapters: chapters
             };
         } catch (e) {
