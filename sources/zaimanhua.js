@@ -241,7 +241,8 @@ var SOURCE = installSource(new (class extends MangaSource {
                 var group = groups[g];
                 var gtitle = group.title || '默认';
                 var items = group.data || [];
-                for (var c = items.length - 1; c >= 0; c--) {
+                // 站点原始已是倒序（最新在前），直接按原顺序输出，与项目其他源一致。
+                for (var c = 0; c < items.length; c++) {
                     var it = items[c];
                     var cid2 = it.chapter_id;
                     if (cid2 === undefined || cid2 === null || cid2 === '') continue;
