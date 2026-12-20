@@ -2,18 +2,8 @@ const mHost = 'https://m.ykmh.net/';
 const UA = 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36';
 // 对齐 Venera ykmh.js：章节页/图片阶段用 iPhone Safari UA（该 UA 下站点图片链路更稳）
 const IMG_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 14_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/14.0 Mobile/15E148 Safari/604.1';
-// 详情/搜索阶段：完全对齐 Venera 已验证能拿到真实页面的那套头（Chrome/120 移动 UA + 完整浏览器头，不带 CF cookie）。
-// Venera 详情请求从不带 cookie，1.1.0 给详情带 cookie 反而可能让 CF 快速拒绝 → 改回这套。
-const PAGE_UA = 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36';
-function pageHeaders() {
-    return {
-        'user-agent': PAGE_UA,
-        'referer': mHost,
-        'accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8',
-        'accept-language': 'zh-CN,zh;q=0.9',
-        'connection': 'keep-alive'
-    };
-}
+// 详情/搜索阶段恢复到 1.0.9 唯一真机没报错的那套：UA + referer，不带 cookie、不加额外头。
+// 1.1.0~1.1.2 分别试过带 cookie / Chrome120 完整头，均无效，故回退到该基线。
 
 // 章节页 URL 缓存：getImagesRequest 时记下，parseImages 解包失败时用同步 fetch 重取一次。
 // 对齐 YY 1.0.13 的自恢复机制，消除偶发坏响应导致的「解析错误」提示。
@@ -102,8 +92,7 @@ var SOURCE = installSource(new (class extends MangaSource {
         if (page !== 1) return null;
         return {
             url: mHost + 'search/?keywords=' + keyword + '&page=' + page,
-            // 对齐 Venera 已验证的那套头，不带 CF cookie（见 pageHeaders 注释）
-            headers: pageHeaders()
+            headers: { referer: mHost + '/', 'user-agent': UA }
         };
     }
 
@@ -143,8 +132,7 @@ var SOURCE = installSource(new (class extends MangaSource {
     getInfoRequest(cid) {
         return {
             url: mHost + 'manhua/' + cid + '/',
-            // 对齐 Venera 已验证的那套头，不带 CF cookie（见 pageHeaders 注释）
-            headers: pageHeaders()
+            headers: { referer: mHost + '/', 'user-agent': UA }
         };
     }
 
@@ -183,46 +171,42 @@ var SOURCE = installSource(new (class extends MangaSource {
             seen[path] = 1;
             list.push({ title: String(title || '').trim() || path, path: path, group: group || '' });
         }
-        // 第一层：对齐 Venera 现行结构——站点章节在 ul#chapter-list-N 里，
-        // 分组名在 span.Title。旧选择器 div.chapter-body / ul.Drama 已对不上站点，
-        // 是「点进漫画/章节列表弹解析错误」的真正原因。
+        // 第一层：1.0.9 原样——唯一真机没报错的路径，保持最优先。
+        // 站点若仍是老结构，这里就命中，行为与当初完全一致。
         try {
-            // 不强制外层 div.comic-chapters：站点分组容器层数会变，只认「span.Title + ul#chapter-list-N」组合更稳
-            var groupRe = /<span class="Title">([^<]+)<\/span>[\s\S]*?<ul id="chapter-list-(\d+)"[^>]*>([\s\S]*?)<\/ul>/g;
-            var gm;
-            while ((gm = groupRe.exec(s)) !== null) {
-                var g = String(gm[1]).trim();
-                var itemRe = /<li>\s*<a href="([^"]+)"[^>]*>\s*<span>([^<]+)<\/span>\s*<\/a>\s*<\/li>/g;
-                var im;
-                while ((im = itemRe.exec(gm[3])) !== null) {
-                    add(im[1], im[2], g === '连载列表' ? '' : g);
-                }
+            var body = DOM(html);
+            var types = body.select('div.comic-chapters > div > div > span.Title');
+            var groups = body.select('div.chapter-body');
+            for (var j = 0; j < types.length; j++) {
+                var group = groups[j];
+                if (!group) continue;
+                try {
+                    var type = types[j].text();
+                    var nodes = group.select('div.chapter-warp ul.Drama > li > a');
+                    for (var i = 0; i < nodes.length; i++) add(nodes[i].href() || '', nodes[i].text(), type);
+                } catch (e) { /* 单组异常，跳过不影响其他组 */ }
             }
-        } catch (e) { /* 结构不匹配，走下一层 */ }
-        // 第二层：不分分组的扁平结构兜底（站点偶尔去掉分组容器）
+        } catch (e) { /* 整体异常，走下一层 */ }
+        // 第二层：对齐 Venera 现行结构（ul#chapter-list-N + span.Title），站点改版后接住。
+        if (!list.length) {
+            try {
+                var groupRe = /<span class="Title">([^<]+)<\/span>[\s\S]*?<ul id="chapter-list-(\d+)"[^>]*>([\s\S]*?)<\/ul>/g;
+                var gm;
+                while ((gm = groupRe.exec(s)) !== null) {
+                    var g = String(gm[1]).trim();
+                    var itemRe = /<li>\s*<a href="([^"]+)"[^>]*>\s*<span>([^<]+)<\/span>\s*<\/a>\s*<\/li>/g;
+                    var im;
+                    while ((im = itemRe.exec(gm[3])) !== null) add(im[1], im[2], g === '连载列表' ? '' : g);
+                }
+            } catch (e) { /* 结构不匹配，走下一层 */ }
+        }
+        // 第三层：不分分组的扁平结构兜底（站点偶尔去掉分组容器）
         if (!list.length) {
             try {
                 var flatRe = /<li>\s*<a href="([^"]+)"[^>]*>\s*<span>([^<]+)<\/span>\s*<\/a>\s*<\/li>/g;
                 var fm;
                 while ((fm = flatRe.exec(s)) !== null) add(fm[1], fm[2], '');
             } catch (e) { /* 走下一层 */ }
-        }
-        // 第三层：保留旧 DOM 选择器兜底，兼容尚未改版的页面
-        if (!list.length) {
-            try {
-                var body = DOM(html);
-                var types = body.select('div.comic-chapters > div > div > span.Title');
-                var groups = body.select('div.chapter-body');
-                for (var j = 0; j < types.length; j++) {
-                    var group = groups[j];
-                    if (!group) continue;
-                    try {
-                        var type = types[j].text();
-                        var nodes = group.select('div.chapter-warp ul.Drama > li > a');
-                        for (var i = 0; i < nodes.length; i++) add(nodes[i].href() || '', nodes[i].text(), type);
-                    } catch (e) { /* 单组异常，跳过不影响其他组 */ }
-                }
-            } catch (e) { /* 安全返回已解析列表 */ }
         }
         // 第四层：最宽松兜底——不依赖任何容器/标签结构，直接抓所有指向章节页的链接。
         // 章节页形如 /manhua/{cid}/{数字}.html，详情自己（/manhua/{cid}/）不带 .html 不会被误收。
