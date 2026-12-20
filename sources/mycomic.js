@@ -34,6 +34,19 @@ function comicHeaders(referer) {
     };
 }
 
+// CF 挑战页检测（站点全站人机验证，未过时返回的是挑战页而非漫画列表）
+function isCfChallenge(s) {
+    return /Just a moment|cf-browser-verification|challenge-platform|__cf_chl_|Attention Required/i.test(String(s || '').slice(0, 6000));
+}
+
+function warnChallengeOnce() {
+    var now = Date.now();
+    var last = Number(getState('cfWarnAt') || 0);
+    if (now - last < 8000) return;
+    setState('cfWarnAt', now);
+    showToast('MYCOMIC 需先完成人机验证：启用源后点登录，用内置浏览器过一次验证再搜');
+}
+
 var SOURCE = installSource(new (class extends MangaSource {
     constructor() {
         super({
@@ -54,14 +67,14 @@ var SOURCE = installSource(new (class extends MangaSource {
 
     getSearchRequest(keyword, page) {
         if (page !== 1) return null;
-        return {
-            url: baseUrl + '/comics?q=' + encodeURIComponent(keyword) + '&page=' + page,
-            headers: comicHeaders()
-        };
+        var url = baseUrl + '/comics?q=' + encodeURIComponent(keyword);
+        if (page > 1) url += '&page=' + page;
+        return { url: url, headers: comicHeaders() };
     }
 
     parseSearch(html, page) {
         var list = [];
+        if (isCfChallenge(html)) { warnChallengeOnce(); return list; }
         var body = DOM(html);
         var nodes = body.select('a[href*="/cn/comics/"]');
         var seen = {};
