@@ -226,8 +226,10 @@ var SOURCE = installSource(new (class extends MangaSource {
 
     getImagesRequest(cid, path) {
         lastImagesUrl = mHost + path;
-        // 带上已保存的 CF cookie + 配套 UA（有则免挑战，无则等同原来）
-        return { url: lastImagesUrl, headers: cfHeaders() };
+        // 用干净头（不带 CF cookie）+ iPhone Safari UA，对齐详情/搜索去 cookie 后稳定那套。
+        // 过期的 cf_clearance 会让 CF 每次挑战 → 坏响应 → parseImages 走同步 fetch 重试 → 卡很久。
+        // 带 cookie 的版本保留在 parseImages 的同步重试里兜底。
+        return { url: lastImagesUrl, headers: { referer: mHost, 'user-agent': IMG_UA } };
     }
 
     parseImages(html) {
@@ -298,13 +300,14 @@ var SOURCE = installSource(new (class extends MangaSource {
         // 避免正常章节页解包出 0 图时也重试、白白多一次网络往返导致加载慢。
         // 正常章节页有 chapterImages 或正文 img 结构，即使解出 0 图也不重试。
         var s = String(html || '');
-        var looksBad = s.length < 500
-            || /Just a moment|Attention Required|cf-browser-verification|challenges\.cloudflare|Connect Error|访问验证|安全验证/i.test(s.slice(0, 3000))
-            || (s.indexOf('chapterImages') < 0 && s.indexOf('<img') < 0);
+        // 只在「明确是 CF 挑战/错误页」时才同步重试（同步 fetch 会阻塞、是「卡很久」的元凶）。
+        // 去掉原来 s.length<500 和「无 chapterImages 且无 img」两条过宽条件——正常短章节也会误触发重试导致卡。
+        var looksBad = /Just a moment|Attention Required|cf-browser-verification|challenges\.cloudflare|Connect Error|访问验证|安全验证|error code: (1006|1020|1010|1015)/i.test(s.slice(0, 3000));
         if (!list.length && looksBad && lastImagesUrl && lastImagesUrl.indexOf('http') === 0) {
             failStage = '';
             try {
-                var retryHeaders = cfHeaders();
+                // 重试也用干净头（不带过期 cookie），避免戴坏 cookie 再撞一次挑战
+                var retryHeaders = { referer: mHost, 'user-agent': IMG_UA };
                 var retry = fetch(lastImagesUrl, { headers: retryHeaders });
                 // 这次响应若带 CF cookie（过验证），存下来供后续章节免挑战复用
                 if (retry) {
