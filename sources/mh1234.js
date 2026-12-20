@@ -28,8 +28,9 @@ var SOURCE = installSource(new (class extends MangaSource {
 
     getSearchRequest(keyword, page) {
         if (page !== 1) return null;
+        // 只带关键词，参数越少越稳（实测带/不带 sort=update&page=1 结果一致）
         return {
-            url: mHost + 'search?key=' + encodeURIComponent(keyword) + '&sort=update&page=1',
+            url: mHost + 'search?key=' + encodeURIComponent(keyword),
             headers: pageHeaders()
         };
     }
