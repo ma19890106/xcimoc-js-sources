@@ -71,10 +71,10 @@ function recordFail(stage, url) {
     }
 }
 
-// 第三层兜底只收本站图片：排除广告/推荐位外链，避免把无关图当正文图交出去。
+// 本站图片域名：主站 + 已知图床（Venera 用 js.haotuyk.top）。排除广告/推荐位外链。
 function isSiteImage(u) {
     var host = String(u || '').replace(/^https?:\/\//i, '').split('/')[0].split(':')[0].toLowerCase();
-    return host === 'ykmh.net' || /\.ykmh\.net$/.test(host);
+    return host === 'ykmh.net' || /\.ykmh\.net$/.test(host) || host === 'haotuyk.top' || /\.haotuyk\.top$/.test(host);
 }
 
 var SOURCE = installSource(new (class extends MangaSource {
@@ -267,19 +267,27 @@ var SOURCE = installSource(new (class extends MangaSource {
                         if (fu) list.push({ url: fu, lazy: false, headers: imgHeaders });
                     }
                 }
-                // 第三层：全页 img 兜底。这是最容易误抓广告/推荐位图的一层，
-                // 加两道校验：① 只收本站 ykmh.net 域名；② 至少 2 张才认（1 张基本是装饰/误抓）。
+                // 第三层：全页 img 兜底（DOM 选择器）。
                 if (!list.length) {
                     var all = DOM(doc).select('img');
                     for (var k = 0; k < all.length; k++) {
-                        var s = all[k].attr('data-src') || all[k].src() || '';
+                        var s = all[k].attr('data-src') || all[k].attr('data-original') || all[k].src() || '';
                         if (!s || /cover|avatar|logo|icon|banner|pageTip|default/i.test(s)) continue;
                         var f = full(s);
                         if (f && isSiteImage(f)) list.push({ url: f, lazy: false, headers: imgHeaders });
                     }
-                    if (list.length === 1) {
-                        failStage = 'fallback-single';
-                        list = [];
+                }
+                // 第四层：对齐 Venera 现行兜底——正则抓所有 img 的 src，不依赖容器名、不限域名。
+                // 站点改版换了图片容器名或图走图床域名时，前三层会全空，这层接住，避免宿主弹「解析错误」。
+                if (!list.length) {
+                    var srcRe = /<img[^>]+(?:src|data-src|data-original)="([^"]+)"[^>]*>/gi;
+                    var sm;
+                    while ((sm = srcRe.exec(doc)) !== null) {
+                        var raw = sm[1];
+                        if (!raw || /cover|avatar|logo|icon|banner|pageTip|default|placeholder/i.test(raw)) continue;
+                        var uf = full(raw);
+                        // 只收本站/图床域名，避免把广告外链当正文图
+                        if (uf && isSiteImage(uf) && list.indexOf(uf) < 0) list.push({ url: uf, lazy: false, headers: imgHeaders });
                     }
                 }
             } catch (e) { failStage = 'extract-exception'; /* 坏响应，交给外层重试 */ }
