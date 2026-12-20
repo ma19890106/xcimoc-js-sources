@@ -29,7 +29,7 @@ function collectCfCookie(setCookieArr) {
 
 // 带上已保存的 CF cookie + 对应 UA（对齐 Venera：cookie 与 UA 必须配套）。
 function cfHeaders() {
-    var h = { referer: mHost + '/', 'user-agent': IMG_UA };
+    var h = { referer: mHost, 'user-agent': IMG_UA };
     var ck = getState(CF_COOKIE_KEY, '');
     var savedUa = getState(CF_UA_KEY, '');
     if (ck) {
@@ -203,6 +203,10 @@ var SOURCE = installSource(new (class extends MangaSource {
             if (u.indexOf('//') === 0) return 'https:' + u;
             return mHost.replace(/\/$/, '') + (u.indexOf('/') === 0 ? u : '/' + u);
         }
+        // 图片请求必须带 CF cookie + 配套 UA：章节页过了验证拿到 cf_clearance，
+        // 但图片是宿主图片加载器单独发的裸请求，不带 cookie 就会撞 CF 挑战页→转圈。
+        // 对齐 MangaBZ「headers 要透传到图片项」的经验，把 cfHeaders 附到每张图。
+        var imgHeaders = cfHeaders();
         var failStage = '';
         function extract(doc) {
             var list = [];
@@ -213,7 +217,7 @@ var SOURCE = installSource(new (class extends MangaSource {
                     var array = JSON.parse(m[1]);
                     for (var i = 0; i < array.length; i++) {
                         var u = full(array[i]);
-                        if (u) list.push({ url: u, lazy: false });
+                        if (u) list.push({ url: u, lazy: false, headers: imgHeaders });
                     }
                 }
                 // 第二层：章节正文 img[src]，排除装饰图
@@ -223,7 +227,7 @@ var SOURCE = installSource(new (class extends MangaSource {
                         var src = imgs[j].attr('data-src') || imgs[j].attr('data-original') || imgs[j].src() || '';
                         if (!src || /cover|avatar|logo|icon|banner|pageTip|default/i.test(src)) continue;
                         var fu = full(src);
-                        if (fu) list.push({ url: fu, lazy: false });
+                        if (fu) list.push({ url: fu, lazy: false, headers: imgHeaders });
                     }
                 }
                 // 第三层：全页 img 兜底。这是最容易误抓广告/推荐位图的一层，
@@ -234,7 +238,7 @@ var SOURCE = installSource(new (class extends MangaSource {
                         var s = all[k].attr('data-src') || all[k].src() || '';
                         if (!s || /cover|avatar|logo|icon|banner|pageTip|default/i.test(s)) continue;
                         var f = full(s);
-                        if (f && isSiteImage(f)) list.push({ url: f, lazy: false });
+                        if (f && isSiteImage(f)) list.push({ url: f, lazy: false, headers: imgHeaders });
                     }
                     if (list.length === 1) {
                         failStage = 'fallback-single';
