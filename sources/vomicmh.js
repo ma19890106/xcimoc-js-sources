@@ -30,16 +30,58 @@ function showLoginToastOnce() {
     showToast('请先登录 vomic漫 账号');
 }
 
+// 章节列表：站点改版 Next.js 后章节不在 DOM，而在 RSC flight 数据的
+// $L1e 组件里（转义 JSON）：\"list\":[{\"id\":...,\"name\":...,\"group_name\":...}]。
+// 先试 flight 提取，失败再回退旧的 DOM 选择器（兼容老版本页面）。
 function parseChapterList(html) {
     var list = [];
-    var nodes = DOM(html).select('div > a.chapter');
-    for (var i = 0; i < nodes.length; i++) {
-        var path = nodes[i].href();
-        if (!path) continue;
-        list.push({ title: nodes[i].text(), path: path });
+    var s = String(html || '');
+    try {
+        // flight 数据里 list 是转义的：\"list\":[{\"id\":...}]，也可能引用 \"list\":\"$21\"（该情形无内联数据）
+        var m = /\\"list\\":(\[\\"\$21|\[\{\\"id\\"[\s\S]*?\}\])/.exec(s);
+        if (m && m[1].indexOf('[{') === 0) {
+            var arr = JSON.parse(m[1].replace(/\\"/g, '"').replace(/\\u0026/g, '&'));
+            for (var i = 0; i < arr.length; i++) {
+                var ch = arr[i];
+                if (!ch || !ch.id) continue;
+                var group = ch.group_name || '';
+                list.push({
+                    title: ch.name || ('第' + ch.id + '话'),
+                    path: '/chapter/' + (ch.car_id || '') + '/' + ch.id,
+                    group: group
+                });
+            }
+        }
+    } catch (e) { /* flight 解析失败，回退 DOM */ }
+    if (!list.length) {
+        var nodes = DOM(s).select('a.chapter, a[href^="/chapter/"]');
+        for (var j = 0; j < nodes.length; j++) {
+            var path = nodes[j].href();
+            if (!path) continue;
+            list.push({ title: nodes[j].text(), path: path });
+        }
     }
     list.reverse();
     log('[chapter] vomic parsed ' + list.length + ' chapters');
+    return list;
+}
+
+// 搜索/分类卡片：改版后是 div.comic-grid > a[href^="/detail/"]，
+// 旧的 div.justify-between > a 已失效（命中 0）。兼容保留旧选择器兜底。
+function parseVomicCards(html) {
+    var list = [];
+    var body = DOM(html);
+    var nodes = body.select('a[href^="/detail/"]');
+    if (!nodes.length) nodes = body.select('div.justify-between > a');
+    for (var i = 0; i < nodes.length; i++) {
+        var node = nodes[i];
+        var cid = vomicCid(node.href());
+        if (!cid) continue;
+        var title = decodeText(node.text('div.title')) || decodeText(node.text('.title')) || '';
+        var cover = node.attr('img', 'src') || node.attr('div.img > img', 'src');
+        if (!title || !cid) continue;
+        list.push({ cid: cid, title: title, cover: cover || '' });
+    }
     return list;
 }
 
@@ -178,18 +220,7 @@ var SOURCE = installSource(new (class extends MangaSource {
     }
 
     parseCategory(html, page) {
-        var list = [];
-        var nodes = DOM(html).select('div.justify-between > a');
-        for (var i = 0; i < nodes.length; i++) {
-            var node = nodes[i];
-            var cid = vomicCid(node.href());
-            if (!cid) continue;
-            list.push({
-                cid: cid,
-                title: decodeText(node.text('.title')) || '',
-                cover: node.attr('img', 'src')
-            });
-        }
+        var list = parseVomicCards(html);
         log('[category] vomic parsed ' + list.length + ' items for page ' + page);
         return list;
     }
@@ -207,18 +238,7 @@ var SOURCE = installSource(new (class extends MangaSource {
     }
 
     parseSearch(html, page) {
-        var list = [];
-        var nodes = DOM(html).select('div.justify-between > a');
-        for (var i = 0; i < nodes.length; i++) {
-            var node = nodes[i];
-            var cid = vomicCid(node.href());
-            if (!cid) continue;
-            list.push({
-                cid: cid,
-                title: decodeText(node.text('.title')) || '',
-                cover: node.attr('img', 'src')
-            });
-        }
+        var list = parseVomicCards(html);
         log('[search] vomic parsed ' + list.length + ' items');
         return list;
     }
@@ -229,29 +249,43 @@ var SOURCE = installSource(new (class extends MangaSource {
 
     parseInfo(html, cid) {
         var body = DOM(html);
+        var s = String(html || '');
         var author = '';
         var intro = '';
         var tags = [];
 
-        // 提取作者和简介
-        var nodes = body.select('div.detail > div > div');
+        // 改版后详情主体是 div.page；作者/简介在含「作者：」「简介：」的 div 里
+        var nodes = body.select('div.page div');
         for (var i = 0; i < nodes.length; i++) {
-            var text = nodes[i].text();
+            var text = (nodes[i].text() || '').replace(/\s+/g, ' ').trim();
             if (!text) continue;
-            if (text.indexOf('作者：') >= 0) author = decodeText(text.replace(/作者：/g, ''));
-            if (text.indexOf('简介：') >= 0) intro = decodeText(text.replace(/简介：/g, ''));
+            if (text.indexOf('作者：') >= 0 && text.length < 120) {
+                author = decodeText(text.split('作者：')[1].replace(/分类：[\s\S]*$/, '').trim());
+            }
+            if (text.indexOf('简介：') >= 0 && text.length < 600) {
+                intro = decodeText(text.split('简介：')[1].trim());
+            }
         }
 
-        // 提取分类标签（可能多个）
-        var tagNodes = body.select('div.detail a[href^="/so/cate/"]');
+        // 分类标签：a[href^="/so/cate/"]
+        var tagNodes = body.select('a[href^="/so/cate/"]');
         for (var j = 0; j < tagNodes.length; j++) {
-            var tagText = tagNodes[j].text();
-            if (tagText) tags.push(decodeText(tagText.trim()));
+            var tagText = (tagNodes[j].text() || '').trim();
+            if (tagText && tags.indexOf(tagText) < 0) tags.push(decodeText(tagText));
         }
+
+        // 标题：优先 <title> 去掉「 - vomic漫」，回退旧选择器
+        var title = '';
+        var tm = /<title>([^<]*)<\/title>/.exec(s);
+        if (tm) title = decodeText(tm[1].replace(/\s*-\s*vomic漫\s*$/, '').trim());
+        if (!title) title = decodeText(body.text('div.detail > div > div > div'));
+
+        // 封面：改版后 div.cover-img img；旧版 .cover-img > div > img 兜底
+        var cover = body.src('div.cover-img img') || body.src('.cover-img > div > img') || body.attr('.rv-image__img', 'src');
 
         return {
-            title: decodeText(body.text('div.detail > div > div > div')),
-            cover: body.src('.cover-img > div > img'),
+            title: title,
+            cover: cover,
             author: author,
             intro: intro,
             tags: tags,
