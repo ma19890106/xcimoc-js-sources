@@ -39,6 +39,27 @@ function unpackMangaBZImages(html) {
     return [];
 }
 
+// 分类：站点 /manga-list/{题材}-{状态}-{排序}/ 三维度（第1页服务端渲染 HTML，
+// 后续页走 mangabz.ashx POST API）。题材/状态/排序值是站点 URL 里的数字。
+var MANGABZ_CATEGORIES = {
+    composite: true,
+    pageSize: 21,
+    format: 'https://www.mangabz.com/manga-list-{subject}-{progress}-{order}/',
+    subject: [
+        { title: '全部', value: '0' }, { title: '热血', value: '31' },
+        { title: '恋爱', value: '26' }, { title: '校园', value: '1' },
+        { title: '冒险', value: '2' }, { title: '科幻', value: '25' },
+        { title: '生活', value: '11' }, { title: '悬疑', value: '17' },
+        { title: '魔法', value: '15' }, { title: '运动', value: '34' }
+    ],
+    progress: [
+        { title: '全部', value: '0' }, { title: '连载中', value: '1' }, { title: '完结', value: '2' }
+    ],
+    order: [
+        { title: '人气', value: '10' }, { title: '更新时间', value: '2' }, { title: '上架时间', value: '18' }
+    ]
+};
+
 var SOURCE = installSource(new (class extends MangaSource {
     constructor() {
         super({
@@ -135,6 +156,75 @@ var SOURCE = installSource(new (class extends MangaSource {
         }
         // 站点默认倒序（最新在前），翻转为阅读顺序
         return isNew ? list.reverse() : list;
+    }
+
+    getCategories() {
+        return MANGABZ_CATEGORIES;
+    }
+
+    getCategoryRequest(format, page) {
+        var f = String(format || '');
+        // 从宿主替换后的 URL 里取三维度值：/manga-list-{subject}-{progress}-{order}/
+        var m = /manga-list-(\d+)-(\d+)-(\d+)/.exec(f);
+        var tagid = m ? m[1] : '0';
+        var status = m ? m[2] : '0';
+        var sort = m ? m[3] : '10';
+        var p = parseInt(page, 10) || 1;
+        if (p <= 1) {
+            // 第1页：服务端渲染 HTML，直接请求页面
+            return { url: f, headers: { 'User-Agent': MOBILE_UA, 'Referer': 'https://www.mangabz.com/' } };
+        }
+        // 后续页：站点用 ashx POST API 分页
+        return {
+            url: 'https://www.mangabz.com/mangabz.ashx?d=' + Date.now(),
+            method: 'POST',
+            body: 'action=getclasscomics&pageindex=' + p + '&pagesize=21&tagid=' + tagid +
+                '&status=' + status + '&sort=' + sort,
+            headers: {
+                'User-Agent': MOBILE_UA,
+                'Referer': f,
+                'X-Requested-With': 'XMLHttpRequest',
+                'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
+            }
+        };
+    }
+
+    parseCategory(html, page) {
+        var list = [];
+        var s = String(html || '');
+        // 后续页：ashx 返回 JSON
+        if (s.charAt(0) === '{' || s.indexOf('"UpdateComicItems"') >= 0) {
+            try {
+                var data = JSON.parse(s);
+                var items = data.UpdateComicItems || [];
+                for (var i = 0; i < items.length; i++) {
+                    var it = items[i];
+                    if (!it.UrlKey) continue;
+                    list.push({
+                        cid: it.UrlKey,
+                        title: it.Title || '',
+                        cover: it.ShowPicUrlB || it.ShowConver || '',
+                        update: it.LastUpdateTime || ''
+                    });
+                }
+            } catch (e) { /* JSON 坏响应，返回空 */ }
+            return list;
+        }
+        // 第1页：服务端渲染 HTML
+        var body = DOM(s);
+        var nodes = body.select('div.manga-i-list > div.manga-i-list-item');
+        for (var j = 0; j < nodes.length; j++) {
+            var node = nodes[j];
+            var cid = match('([\\w-]+)/', node.attr('a', 'href') || '', 1);
+            if (!cid) continue;
+            list.push({
+                cid: cid,
+                title: node.text('p.manga-i-list-title') || '',
+                cover: node.attr('img.manga-i-cover', 'src') || '',
+                update: ''
+            });
+        }
+        return list;
     }
 
     getImagesRequest(cid, path) {
