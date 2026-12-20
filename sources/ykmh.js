@@ -2,6 +2,18 @@ const mHost = 'https://m.ykmh.net/';
 const UA = 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36';
 // 对齐 Venera ykmh.js：章节页/图片阶段用 iPhone Safari UA（该 UA 下站点图片链路更稳）
 const IMG_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 14_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/14.0 Mobile/15E148 Safari/604.1';
+// 详情/搜索阶段：完全对齐 Venera 已验证能拿到真实页面的那套头（Chrome/120 移动 UA + 完整浏览器头，不带 CF cookie）。
+// Venera 详情请求从不带 cookie，1.1.0 给详情带 cookie 反而可能让 CF 快速拒绝 → 改回这套。
+const PAGE_UA = 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36';
+function pageHeaders() {
+    return {
+        'user-agent': PAGE_UA,
+        'referer': mHost,
+        'accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8',
+        'accept-language': 'zh-CN,zh;q=0.9',
+        'connection': 'keep-alive'
+    };
+}
 
 // 章节页 URL 缓存：getImagesRequest 时记下，parseImages 解包失败时用同步 fetch 重取一次。
 // 对齐 YY 1.0.13 的自恢复机制，消除偶发坏响应导致的「解析错误」提示。
@@ -90,9 +102,8 @@ var SOURCE = installSource(new (class extends MangaSource {
         if (page !== 1) return null;
         return {
             url: mHost + 'search/?keywords=' + keyword + '&page=' + page,
-            // 带已保存的 CF cookie + 配套 UA：详情/搜索与图片阶段三处 UA 必须一致，
-            // 否则 cf_clearance 对不上会被重新挑战 → 拿到挑战页 → 章节列表/搜索结果为空报错。
-            headers: cfHeaders(UA)
+            // 对齐 Venera 已验证的那套头，不带 CF cookie（见 pageHeaders 注释）
+            headers: pageHeaders()
         };
     }
 
@@ -132,8 +143,8 @@ var SOURCE = installSource(new (class extends MangaSource {
     getInfoRequest(cid) {
         return {
             url: mHost + 'manhua/' + cid + '/',
-            // 同上：带 CF cookie + 配套 UA，避免详情 HTML 是挑战页导致 parseChapter 空列表报错。
-            headers: cfHeaders(UA)
+            // 对齐 Venera 已验证的那套头，不带 CF cookie（见 pageHeaders 注释）
+            headers: pageHeaders()
         };
     }
 
@@ -210,6 +221,19 @@ var SOURCE = installSource(new (class extends MangaSource {
                         var nodes = group.select('div.chapter-warp ul.Drama > li > a');
                         for (var i = 0; i < nodes.length; i++) add(nodes[i].href() || '', nodes[i].text(), type);
                     } catch (e) { /* 单组异常，跳过不影响其他组 */ }
+                }
+            } catch (e) { /* 安全返回已解析列表 */ }
+        }
+        // 第四层：最宽松兜底——不依赖任何容器/标签结构，直接抓所有指向章节页的链接。
+        // 章节页形如 /manhua/{cid}/{数字}.html，详情自己（/manhua/{cid}/）不带 .html 不会被误收。
+        // 只要详情 HTML 里有章节链接，这层就能解出，避免宿主弹「解析错误」。
+        if (!list.length) {
+            try {
+                var linkRe = /<a\b[^>]*href="([^"]*\/manhua\/[^"]+\.html[^"]*)"[^>]*>([\s\S]*?)<\/a>/gi;
+                var lm;
+                while ((lm = linkRe.exec(s)) !== null) {
+                    var txt = String(lm[2]).replace(/<[^>]+>/g, '').trim();
+                    add(lm[1], txt, '');
                 }
             } catch (e) { /* 安全返回已解析列表 */ }
         }
