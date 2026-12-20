@@ -32,7 +32,7 @@
     {
       "type": 49,
       "title": "漫画台",
-      "version": "1.0.5",
+      "version": "1.0.6",
       "url": "sources/manhuatai.js",
       "baseUrl": "https://www.kanman.com"
     },
@@ -53,7 +53,7 @@
     {
       "type": 102,
       "title": "热辣漫画",
-      "version": "1.0.5",
+      "version": "1.0.6",
       "url": "sources/hotmanga.js",
       "baseUrl": "https://www.manga2026.com"
     },
@@ -95,7 +95,7 @@
     {
       "type": 104,
       "title": "读漫屋",
-      "version": "1.0.5",
+      "version": "1.0.6",
       "url": "sources/dumanwu.js",
       "baseUrl": "http://dumanwu1.com"
     },
@@ -116,7 +116,7 @@
     {
       "type": 108,
       "title": "G社漫畫",
-      "version": "1.0.5",
+      "version": "1.0.6",
       "url": "sources/godamanhua.js",
       "baseUrl": "https://m.g-mh.org"
     },
@@ -172,7 +172,7 @@
     {
       "type": 120,
       "title": "瓜子漫画",
-      "version": "1.0.5",
+      "version": "1.0.6",
       "url": "sources/guazimanhua.js",
       "baseUrl": "https://www.guazimanhua.com"
     },
@@ -193,14 +193,14 @@
     {
       "type": 122,
       "title": "动漫啦",
-      "version": "1.0.5",
+      "version": "1.0.6",
       "url": "sources/dongmanla.js",
       "baseUrl": "https://m.dongman.la"
     },
     {
       "type": 123,
       "title": "极速漫画",
-      "version": "1.0.5",
+      "version": "1.0.6",
       "url": "sources/jisumanhua.js",
       "baseUrl": "https://m.1kkk.com"
     },
@@ -214,7 +214,7 @@
     {
       "type": 125,
       "title": "178漫画网",
-      "version": "1.0.5",
+      "version": "1.0.6",
       "url": "sources/manhua178.js",
       "baseUrl": "https://www.patternrecognition.cn"
     },
@@ -235,7 +235,7 @@
     {
       "type": 128,
       "title": "漫画1234",
-      "version": "1.0.5",
+      "version": "1.0.6",
       "url": "sources/mh1234.js",
       "baseUrl": "https://m.wmh1234.com"
     }

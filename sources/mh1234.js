@@ -321,8 +321,10 @@ var SOURCE = installSource(new (class extends MangaSource {
         // 宿主已把 format 模板占位符替换成所选值；组装 /category/tags/{tag}/finish/{s}/order/{o}/page/{p}
         var opts = {};
         try { opts = JSON.parse(format || '{}'); } catch (e) { opts = {}; }
-        var tag = opts.subject || '0';
-        var url = mHost + 'category/tags/' + tag;
+        // 题材"全部"时不能用 /category/tags/0（站点该链接实际返回空列表），
+        // 要用 /category 根路径；具体题材才拼 /category/tags/{id}。
+        var tag = opts.subject;
+        var url = mHost + 'category' + (tag ? '/tags/' + tag : '');
         if (opts.progress) url += '/finish/' + opts.progress;
         if (opts.order && opts.order !== 'id') url += '/order/' + opts.order;
         url += '/page/' + (page > 1 ? page : 1);
