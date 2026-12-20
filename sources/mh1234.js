@@ -29,7 +29,7 @@ var SOURCE = installSource(new (class extends MangaSource {
     getSearchRequest(keyword, page) {
         if (page !== 1) return null;
         return {
-            url: mHost + 'search?key=' + keyword + '&sort=update&page=1',
+            url: mHost + 'search?key=' + encodeURIComponent(keyword) + '&sort=update&page=1',
             headers: pageHeaders()
         };
     }
