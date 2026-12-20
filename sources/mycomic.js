@@ -44,7 +44,7 @@ function warnChallengeOnce() {
     var last = Number(getState('cfWarnAt') || 0);
     if (now - last < 8000) return;
     setState('cfWarnAt', now);
-    showToast('MYCOMIC 需先完成人机验证：启用源后点登录，用内置浏览器过一次验证再搜');
+    showToast('MYCOMIC 需要人机验证：搜索时 App 会自动弹出验证界面，照着点完即可');
 }
 
 // 临时诊断项：搜索为空时放进结果列表，让用户直接看到状态（定位后移除）
@@ -70,10 +70,10 @@ var SOURCE = installSource(new (class extends MangaSource {
             webConfig: {
                 // 站点全站 Cloudflare 交互验证：每个阶段都显式开启 CF 处理 + 允许弹出验证界面给用户处理。
                 // 同一站点验证一次后 Cookie 会落盘复用，后续搜索/详情/图片免验证。
-                search: { useWebParser: true, autoScroll: false, handleCloudflare: true, cloudflareTimeoutMs: 25000, interactiveChallenge: true },
-                info: { useWebParser: true, autoScroll: false, handleCloudflare: true, cloudflareTimeoutMs: 25000, interactiveChallenge: true },
-                chapter: { useWebParser: true, autoScroll: false, handleCloudflare: true, cloudflareTimeoutMs: 25000, interactiveChallenge: true },
-                images: { useWebParser: true, autoScroll: false, handleCloudflare: true, cloudflareTimeoutMs: 25000, interactiveChallenge: true }
+                search: { useWebParser: true, autoScroll: false, handleCloudflare: true, cloudflareTimeoutMs: 180000, interactiveChallenge: true },
+                info: { useWebParser: true, autoScroll: false, handleCloudflare: true, cloudflareTimeoutMs: 180000, interactiveChallenge: true },
+                chapter: { useWebParser: true, autoScroll: false, handleCloudflare: true, cloudflareTimeoutMs: 180000, interactiveChallenge: true },
+                images: { useWebParser: true, autoScroll: false, handleCloudflare: true, cloudflareTimeoutMs: 180000, interactiveChallenge: true }
             }
         });
     }
