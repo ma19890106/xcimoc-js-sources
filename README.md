@@ -24,6 +24,7 @@
 | 源 | type | 修复内容 | 版本 |
 |---|---|---|---|
 | 咚漫漫画 | 11 | 图片 Referer 由裸域名 `www.dongmanmanhua.cn` 改为完整 `https://www.dongmanmanhua.cn/`，修复图片 CDN 返回 403；修复后全链路实测通过（搜索/详情/58话/81图） | 1.0.0 → 1.0.1 |
+| G社漫畫 | 108 | 章节页 `#chapcontent` 靠 JS 异步填充图片（getinfo API + decoder 解密），原 WebView 配置只开 `useWebParser` 未等待填充就抓 DOM 导致无图；补 `waitForSelector: '#chapcontent img[data-path]'` 等图片填充 + `autoScroll` 触发懒加载，`getImagesRequest` 补浏览器 UA + referer | 1.0.1 → 1.0.2 |
 | 瓜子漫画 | 120 | 阅读页图片容器由 `.reader-images` 改为 `[data-reader-images]`，更新选择器并保留旧选择器兜底 | 1.0.2 → 1.0.3 |
 | 拷贝漫画 | 26 | 状态测试固定用海贼王 cid，避免短篇合集被误判为失效；1.0.15 修「点下一话图片出不来」：图片解密正则去掉旧版 QuickJS 不支持的 dotAll(`s`) 标志改 `[\s\S]`、章节页坏响应时同步重试一次、解析失败每会话写一条日志供排查 | 1.0.14 → 1.0.15 |
 | 漫画台 | 49 | 启用 WebView 渲染刷新图片 auth_key，parseImages 从渲染后 DOM 提取有效 URL | 1.0.1 → 1.0.2 |

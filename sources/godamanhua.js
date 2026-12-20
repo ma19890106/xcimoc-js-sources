@@ -22,7 +22,15 @@ var SOURCE = installSource(new (class extends MangaSource {
             hosts: ['manhuafree.com', 'm.g-mh.org'],
             cidRegex: 'manga/([\\w\\-]+)',
             webConfig: {
-                images: { useWebParser: true }
+                // 章节页 #chapcontent 靠 JS 异步填充图片（getinfo API + decoder 解密），
+                // 只配 useWebParser 时宿主可能在图片填充前就抓 DOM → 拿到空内容、无图。
+                // 等 img[data-path] 出现再抓（decoder 填充时设该属性），并滚动触发懒加载。
+                images: {
+                    useWebParser: true,
+                    autoScroll: true,
+                    waitForSelector: '#chapcontent img[data-path]',
+                    waitForSelectorTimeoutMs: 15000
+                }
             }
         });
     }
@@ -114,7 +122,11 @@ var SOURCE = installSource(new (class extends MangaSource {
 
     getImagesRequest(cid, path) {
         return {
-            url: format('%s/manga/%s/%s', baseUrl, cid, path)
+            url: format('%s/manga/%s/%s', baseUrl, cid, path),
+            headers: {
+                'user-agent': 'Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36',
+                'referer': baseUrl + '/'
+            }
         };
     }
 
