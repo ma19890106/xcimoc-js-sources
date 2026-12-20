@@ -154,8 +154,10 @@ var SOURCE = installSource(new (class extends MangaSource {
             if (isNew && /^\d+$/.test(title)) title = '第' + title + '话';
             list.push({ title: title, path: path });
         }
-        // 站点默认倒序（最新在前），翻转为阅读顺序
-        return isNew ? list.reverse() : list;
+        // 站点原始已是倒序（最新在前，与本项目其他源一致），不要再 reverse。
+        // 旧代码 isNew 时 reverse 了一次，导致变成正序（第1话在前），与其他源排序不一致。
+        // 保留站点原样（含分卷/番外混排，不擅自按话号重排，避免破坏分组结构）。
+        return list;
     }
 
     getCategories() {
