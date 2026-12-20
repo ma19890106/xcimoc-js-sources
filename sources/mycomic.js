@@ -74,7 +74,13 @@ var SOURCE = installSource(new (class extends MangaSource {
 
     parseSearch(html, page) {
         var list = [];
-        if (isCfChallenge(html)) { warnChallengeOnce(); return list; }
+        var s = String(html || '');
+        // 一次性诊断：把搜索页实际收到的内容打出来，便于定位为空的原因（不刷屏，每次搜只打一条）
+        try {
+            var head = s.slice(0, 200).replace(/\s+/g, ' ');
+            log('[mycomic] search htmlLen=' + s.length + ' cf=' + isCfChallenge(s) + ' head=' + head);
+        } catch (e) { }
+        if (isCfChallenge(s)) { warnChallengeOnce(); return list; }
         var body = DOM(html);
         var nodes = body.select('a[href*="/cn/comics/"]');
         var seen = {};
@@ -86,7 +92,7 @@ var SOURCE = installSource(new (class extends MangaSource {
             var cid = m[1];
             var cover = node.attr('img', 'data-src') || node.src('img') || '';
             var title = node.attr('img', 'alt') || node.text() || cid;
-            if (!cover || cover.indexOf(CDN_HOST) < 0) continue;
+            // 不再强制封面必须来自 biccam.com（站点可能换图床），有卡片就收
             seen[cid] = true;
             list.push({
                 cid: cid,
