@@ -216,7 +216,8 @@ var SOURCE = installSource(new (class extends MangaSource {
         // 异常时返回带 cid 的安全对象，不返回 null（宿主拿到 null 会弹「解析错误」）
         var safe = { title: cid || '', cover: '', author: '', intro: '', update: '', tags: [], finish: false };
         try {
-            var data = JSON.parse(html).data.data;
+            var root = JSON.parse(html);
+            var data = root.data && root.data.data;
             if (!data) return safe;
             var author = '';
             var authors = data.authors || [];
@@ -232,14 +233,39 @@ var SOURCE = installSource(new (class extends MangaSource {
                 var tn = (typeof t === 'string' ? t : (t.tag_name || t.name || ''));
                 if (tn) tags.push(tn);
             }
+            // 章节随详情一起返回（对齐官方源）：宿主优先用这里的 chapters，
+            // 不再单独走 parseChapter——避免登录态下单独环节取不到章节。
+            var chapters = [];
+            var groups = data.chapters || [];
+            for (var g = 0; g < groups.length; g++) {
+                var group = groups[g];
+                var gtitle = group.title || '默认';
+                var items = group.data || [];
+                for (var c = items.length - 1; c >= 0; c--) {
+                    var it = items[c];
+                    var cid2 = it.chapter_id;
+                    if (cid2 === undefined || cid2 === null || cid2 === '') continue;
+                    chapters.push({
+                        title: it.chapter_title || ('第' + cid2 + '话'),
+                        path: String(cid2),
+                        group: gtitle
+                    });
+                }
+            }
+            // 诊断串：登陆态下章节仍空时可见（临时，定位后移除）
+            var t = loginToken();
+            var diag = '[状态 errno=' + (root.errno === undefined ? '?' : root.errno)
+                + ' 章节=' + chapters.length
+                + ' 登录=' + (t ? '是' : '否') + ']';
             return {
                 title: data.title || cid || '',
                 cover: data.cover || '',
                 update: data.last_updatetime ? formatTimestamp(data.last_updatetime) : '',
                 author: author,
-                intro: data.description || '',
+                intro: (data.description || '') + ' ' + diag,
                 tags: tags,
-                finish: isFinishText(String(data.status || '') + String(data.creativeWorkStatus || ''))
+                finish: isFinishText(String(data.status || '') + String(data.creativeWorkStatus || '')),
+                chapters: chapters
             };
         } catch (e) {
             log('[info] parse error: ' + e + ' htmlLen=' + (html ? html.length : 0));
