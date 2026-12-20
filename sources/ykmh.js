@@ -28,8 +28,10 @@ function collectCfCookie(setCookieArr) {
 }
 
 // 带上已保存的 CF cookie + 对应 UA（对齐 Venera：cookie 与 UA 必须配套）。
-function cfHeaders() {
-    var h = { referer: mHost, 'user-agent': IMG_UA };
+// defaultUa：无 cookie 时用的 UA（图片阶段 IMG_UA，详情/搜索阶段 UA）。
+// 一旦有 cookie，强制改用保存时那个 UA——cf_clearance 绑定 UA，换 UA 会被重新挑战。
+function cfHeaders(defaultUa) {
+    var h = { referer: mHost, 'user-agent': defaultUa || IMG_UA };
     var ck = getState(CF_COOKIE_KEY, '');
     var savedUa = getState(CF_UA_KEY, '');
     if (ck) {
@@ -88,7 +90,9 @@ var SOURCE = installSource(new (class extends MangaSource {
         if (page !== 1) return null;
         return {
             url: mHost + 'search/?keywords=' + keyword + '&page=' + page,
-            headers: { referer: mHost + '/', 'user-agent': UA }
+            // 带已保存的 CF cookie + 配套 UA：详情/搜索与图片阶段三处 UA 必须一致，
+            // 否则 cf_clearance 对不上会被重新挑战 → 拿到挑战页 → 章节列表/搜索结果为空报错。
+            headers: cfHeaders(UA)
         };
     }
 
@@ -128,7 +132,8 @@ var SOURCE = installSource(new (class extends MangaSource {
     getInfoRequest(cid) {
         return {
             url: mHost + 'manhua/' + cid + '/',
-            headers: { referer: mHost + '/', 'user-agent': UA }
+            // 同上：带 CF cookie + 配套 UA，避免详情 HTML 是挑战页导致 parseChapter 空列表报错。
+            headers: cfHeaders(UA)
         };
     }
 
@@ -279,6 +284,7 @@ var SOURCE = installSource(new (class extends MangaSource {
     }
 
     getHeader() {
-        return { Referer: mHost + '/', 'user-agent': IMG_UA };
+        // 图片下载器兜底头：同样带 CF cookie + 配套 UA，保持与图片项 headers 一致。
+        return cfHeaders();
     }
 })());
