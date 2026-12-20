@@ -181,7 +181,12 @@ var SOURCE = installSource(new (class extends MangaSource {
     parseSearch(html, page) {
         var list = [];
         try {
-            var arr = JSON.parse(html).data.list;
+            var root = JSON.parse(html);
+            if (root.errno && root.errno !== 0) {
+                log('[search] errno=' + root.errno + ' msg=' + (root.errmsg || ''));
+                return list;
+            }
+            var arr = root.data.list;
             for (var i = 0; i < arr.length; i++) {
                 var object = arr[i];
                 list.push({
@@ -208,29 +213,38 @@ var SOURCE = installSource(new (class extends MangaSource {
     }
 
     parseInfo(html, cid) {
+        // 异常时返回带 cid 的安全对象，不返回 null（宿主拿到 null 会弹「解析错误」）
+        var safe = { title: cid || '', cover: '', author: '', intro: '', update: '', tags: [], finish: false };
         try {
             var data = JSON.parse(html).data.data;
+            if (!data) return safe;
             var author = '';
-            for (var j = 0; j < (data.authors || []).length; j++) {
-                author += data.authors[j].tag_name;
-                if (j < data.authors.length - 1) author += ',';
+            var authors = data.authors || [];
+            for (var j = 0; j < authors.length; j++) {
+                var a = authors[j];
+                author += (typeof a === 'string' ? a : (a.tag_name || a.name || ''));
+                if (j < authors.length - 1) author += ',';
             }
             var types = data.types || [];
             var tags = [];
-            for (var j = 0; j < types.length; j++) {
-                tags.push(types[j].tag_name);
+            for (var k = 0; k < types.length; k++) {
+                var t = types[k];
+                var tn = (typeof t === 'string' ? t : (t.tag_name || t.name || ''));
+                if (tn) tags.push(tn);
             }
             return {
-                title: data.title,
-                cover: data.cover,
-                update: formatTimestamp(data.last_updatetime),
+                title: data.title || cid || '',
+                cover: data.cover || '',
+                update: data.last_updatetime ? formatTimestamp(data.last_updatetime) : '',
                 author: author,
-                intro: data.description,
+                intro: data.description || '',
                 tags: tags,
-                finish: isFinishText(html)
+                finish: isFinishText(String(data.status || '') + String(data.creativeWorkStatus || ''))
             };
-        } catch (e) { /* ignore */ }
-        return null;
+        } catch (e) {
+            log('[info] parse error: ' + e + ' htmlLen=' + (html ? html.length : 0));
+            return safe;
+        }
     }
 
     parseChapter(html, comicJson) {
