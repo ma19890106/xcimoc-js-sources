@@ -239,7 +239,7 @@ var SOURCE = installSource(new (class extends MangaSource {
         // 兜底：从 ld+json 的「图片列表」ItemList 解析
         if (list.length === 0) {
             try {
-                var json = body.text('script[type="application/ld+json"]');
+                var json = match("<script[^>]*type=[\"']application/ld\\+json[\"'][^>]*>([\\s\\S]*?)</script>", html, 1);
                 if (json) {
                     var data = JSON.parse(json);
                     var graph = (data && data['@graph']) ? data['@graph'] : [];

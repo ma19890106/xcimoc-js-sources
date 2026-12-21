@@ -109,7 +109,7 @@
     {
       "type": 107,
       "title": "漫画鱼",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "url": "sources/manhuayu.js",
       "baseUrl": "https://www.manhuayu88.com"
     },
@@ -172,7 +172,7 @@
     {
       "type": 120,
       "title": "瓜子漫画",
-      "version": "1.0.6",
+      "version": "1.0.7",
       "url": "sources/guazimanhua.js",
       "baseUrl": "https://www.guazimanhua.com"
     },
