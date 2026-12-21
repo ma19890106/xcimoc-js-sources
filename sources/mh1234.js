@@ -2,6 +2,19 @@ const mHost = 'https://m.wmh1234.com/';
 const readerHost = 'https://reader.hqread.cc/';
 const UA = 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Mobile Safari/537.36';
 
+// 真机屏幕断点：累积运行轨迹并弹到屏幕，看清脚本走到哪一步（仅调试用）
+function dbg(tag) {
+    try {
+        var t = getState('mh1234_dbg') || '';
+        t = t ? t + ' > ' + tag : tag;
+        setState('mh1234_dbg', t);
+        showToast('[1234] ' + t);
+    } catch (e) { showToast('[1234] dbg失败:' + e); }
+}
+function dbgReset() {
+    try { setState('mh1234_dbg', ''); } catch (e) {}
+}
+
 function pageHeaders(referer) {
     return { referer: referer || mHost, 'user-agent': UA };
 }
@@ -146,17 +159,22 @@ var SOURCE = installSource(new (class extends MangaSource {
     }
 
     getImagesRequest(cid, path) {
+        dbgReset();
+        dbg('①取图请求 path=' + path);
         // 新版 token：直接读独立阅读域，一次请求拿 HTML（绕开 /go/ 跳转）
         if (/^\d+_\d+$/.test(path)) {
             // 旧版 comicId_chapId：走老章节页，OkHttp 跟随 302 后落到 /go/{token} 的 JS 跳转页
+            dbg('②走旧版章节页(302跳转)');
             return { url: mHost + 'comic/' + path.split('_')[0] + '/' + path.split('_')[1] + '.html', headers: pageHeaders() };
         }
+        dbg('②走reader直链');
         return { url: readerHost + 'r/' + path, headers: pageHeaders(mHost) };
     }
 
     parseImages(html) {
         var list = [];
         var s = String(html || '');
+        dbg('③收到HTML ' + s.length + '字');
 
         function scan(text) {
             var out = [];
@@ -181,7 +199,8 @@ var SOURCE = installSource(new (class extends MangaSource {
             // 只扫正文区间，避免旧设备对 310KB 做无用的全页扫描；取不到再退回全页、最后才用 DOM。
             var end = scope.indexOf('</main>');
             if (end > 0) out = scan(scope.substring(0, end));
-            if (!out.length) out = scan(scope);
+            dbg('④正文区扫描 ' + out.length + '张');
+            if (!out.length) { out = scan(scope); dbg('④全页兜底 ' + out.length + '张'); }
             if (!out.length) {
                 try {
                     var body = DOM(doc);
@@ -193,25 +212,34 @@ var SOURCE = installSource(new (class extends MangaSource {
                         if (f2 && /^https?:/.test(f2) && out.indexOf(f2) < 0) out.push({ url: f2, lazy: false });
                     }
                 } catch (e) { /* 安全返回 */ }
+                dbg('④DOM兜底 ' + out.length + '张');
             }
             return out;
         }
 
         // 正文页必有 data-src/data-original，跳转页没有 —— 避免在 310KB 正文页上白跑一遍跳转正则。
-        if (s.indexOf('data-src') < 0 && s.indexOf('data-original') < 0) {
+        var isJumpPage = s.indexOf('data-src') < 0 && s.indexOf('data-original') < 0;
+        dbg('⑤判定 ' + (isJumpPage ? '跳转页' : '正文页'));
+        if (isJumpPage) {
             // 旧版章节页：OkHttp 跟随 302 后是 JS 跳转页，提取 reader 地址同步重取一次。
             var jump = /location\.replace\("(https?:\/\/[^"]+)"\)/.exec(s);
             if (jump) {
+                dbg('⑥重取reader页');
                 try {
                     var r = fetch(jump[1], { headers: pageHeaders(mHost) });
+                    dbg('⑦重取状态 ' + (r && r.status) + ' / ' + (r && r.body ? r.body.length : 0) + '字');
                     if (r && r.status === 200 && r.body) {
                         list = extract(r.body);
-                        if (list.length) return list;
+                        if (list.length) { dbg('⑧完成 ' + list.length + '张'); return list; }
                     }
-                } catch (e) { /* 重取失败，继续用原始 html 兜底 */ }
+                } catch (e) { dbg('⑦重取异常 ' + e); }
+            } else {
+                dbg('⑥未找到跳转地址');
             }
         }
-        return extract(s);
+        list = extract(s);
+        dbg('⑧完成 ' + list.length + '张');
+        return list;
     }
     getCategories() {
         return {
