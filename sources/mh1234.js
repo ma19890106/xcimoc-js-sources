@@ -2,19 +2,6 @@ const mHost = 'https://m.wmh1234.com/';
 const readerHost = 'https://reader.hqread.cc/';
 const UA = 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Mobile Safari/537.36';
 
-// 真机屏幕断点：累积运行轨迹并弹到屏幕，看清脚本走到哪一步（仅调试用）
-function dbg(tag) {
-    try {
-        var t = getState('mh1234_dbg') || '';
-        t = t ? t + ' > ' + tag : tag;
-        setState('mh1234_dbg', t);
-        showToast('[1234] ' + t);
-    } catch (e) { showToast('[1234] dbg失败:' + e); }
-}
-function dbgReset() {
-    try { setState('mh1234_dbg', ''); } catch (e) {}
-}
-
 function pageHeaders(referer) {
     return { referer: referer || mHost, 'user-agent': UA };
 }
@@ -35,10 +22,7 @@ var SOURCE = installSource(new (class extends MangaSource {
             title: '漫画1234',
             baseUrl: mHost,
             hosts: ['wmh1234.com', 'mh1234.com'],
-            cidRegex: 'comic/(\\d+)\\.html',
-            webConfig: {
-                images: { useWebParser: true }
-            }
+            cidRegex: 'comic/(\\d+)\\.html'
         });
     }
 
@@ -162,89 +146,60 @@ var SOURCE = installSource(new (class extends MangaSource {
     }
 
     getImagesRequest(cid, path) {
-        dbgReset();
-        dbg('①取图请求 path=' + path);
         // 新版 token：直接读独立阅读域，一次请求拿 HTML（绕开 /go/ 跳转）
         if (/^\d+_\d+$/.test(path)) {
-            // 旧版 comicId_chapId：章节页 302 到 /go/{token}，再由 JS 跳到 reader 域。
-            // WebView 原生执行 JS 跳转，把 302 + location.replace 交给宿主 WebView 处理。
-            dbg('②走章节页(WebView)');
-            var parts = path.split('_');
-            return { url: mHost + 'comic/' + parts[0] + '/' + parts[1] + '.html', headers: pageHeaders() };
+            // 旧版 comicId_chapId：走老章节页，OkHttp 跟随 302 后落到 /go/{token} 的 JS 跳转页
+            return { url: mHost + 'comic/' + path.split('_')[0] + '/' + path.split('_')[1] + '.html', headers: pageHeaders() };
         }
-        dbg('②走reader直链');
         return { url: readerHost + 'r/' + path, headers: pageHeaders(mHost) };
     }
 
     parseImages(html) {
         var list = [];
         var s = String(html || '');
-        dbg('③收到HTML ' + s.length + '字');
-
-        function scan(text) {
+        function extract(doc) {
             var out = [];
+            // 正则优先：长篇阅读页会把整本目录（2500+ 个 a 标签）塞进来，Jsoup DOM 解析会卡死。
+            // 先在 .reader-content 区域内用正则取图；失败再退到全页正则；最后才用 DOM。
             try {
+                var scope = String(doc || '');
+                // reader-content 是 <main> 标签，内部有嵌套 div，不能用 </div> 截断；直接全页正则即可。
                 // 正文图一律用 data-src/data-original；封面在 hidden 的 metadata 里用普通 src —— 只认 data-* 即可排除封面。
                 var re = /<img[^>]+(?:data-src|data-original)="([^"]+)"[^>]*>/gi;
                 var m;
-                while ((m = re.exec(text)) !== null) {
+                while ((m = re.exec(scope)) !== null) {
                     var u = m[1];
                     if (!u || /placeholder|logo|icon|cover|avatar/i.test(u)) continue;
                     var f = full(u);
                     if (f && /^https?:/.test(f) && out.indexOf(f) < 0) out.push({ url: f, lazy: false });
                 }
-            } catch (e) { /* 走下一层兜底 */ }
-            return out;
-        }
-
-        function extract(doc) {
-            var scope = String(doc || '');
-            var out = [];
-            // 长篇阅读页把整本目录（2500+ 个 a 标签）塞在 </main> 之后，正文图全在 <main> 内。
-            // 只扫正文区间，避免旧设备对 310KB 做无用的全页扫描；取不到再退回全页、最后才用 DOM。
-            var end = scope.indexOf('</main>');
-            if (end > 0) out = scan(scope.substring(0, end));
-            dbg('④正文区扫描 ' + out.length + '张');
-            if (!out.length) { out = scan(scope); dbg('④全页兜底 ' + out.length + '张'); }
+            } catch (e) { /* 走下一层 */ }
             if (!out.length) {
                 try {
                     var body = DOM(doc);
                     var imgs = body.select('.reader-content img, .reader-image, img.lazy');
                     for (var i = 0; i < imgs.length; i++) {
-                        var u2 = imgs[i].attr('data-src') || imgs[i].attr('data-original') || imgs[i].src() || '';
-                        if (!u2 || u2.indexOf('placeholder') >= 0) continue;
-                        var f2 = full(u2);
-                        if (f2 && /^https?:/.test(f2) && out.indexOf(f2) < 0) out.push({ url: f2, lazy: false });
+                        var u = imgs[i].attr('data-src') || imgs[i].attr('data-original') || imgs[i].src() || '';
+                        if (!u || u.indexOf('placeholder') >= 0) continue;
+                        var f = full(u);
+                        if (f && /^https?:/.test(f) && out.indexOf(f) < 0) out.push({ url: f, lazy: false });
                     }
                 } catch (e) { /* 安全返回 */ }
-                dbg('④DOM兜底 ' + out.length + '张');
             }
             return out;
         }
-
-        // 正文页必有 data-src/data-original，跳转页没有 —— 避免在 310KB 正文页上白跑一遍跳转正则。
-        var isJumpPage = s.indexOf('data-src') < 0 && s.indexOf('data-original') < 0;
-        dbg('⑤判定 ' + (isJumpPage ? '跳转页' : '正文页'));
-        if (isJumpPage) {
-            // 旧版章节页：OkHttp 跟随 302 后是 JS 跳转页，提取 reader 地址同步重取一次。
-            var jump = /location\.replace\("(https?:\/\/[^"]+)"\)/.exec(s);
-            if (jump) {
-                dbg('⑥重取reader页');
-                try {
-                    var r = fetch(jump[1], { headers: pageHeaders(mHost) });
-                    dbg('⑦重取状态 ' + (r && r.status) + ' / ' + (r && r.body ? r.body.length : 0) + '字');
-                    if (r && r.status === 200 && r.body) {
-                        list = extract(r.body);
-                        if (list.length) { dbg('⑧完成 ' + list.length + '张'); return list; }
-                    }
-                } catch (e) { dbg('⑦重取异常 ' + e); }
-            } else {
-                dbg('⑥未找到跳转地址');
-            }
+        // 旧版章节页：OkHttp 跟随 302 后是 JS 跳转页，提取 reader 地址同步重取一次
+        var jump = /location\.replace\("(https?:\/\/[^"]+)"\)/.exec(s);
+        if (jump) {
+            try {
+                var r = fetch(jump[1], { headers: pageHeaders(mHost) });
+                if (r && r.status === 200 && r.body) {
+                    list = extract(r.body);
+                    if (list.length) return list;
+                }
+            } catch (e) { /* 重取失败，继续用原始 html 兜底 */ }
         }
-        list = extract(s);
-        dbg('⑧完成 ' + list.length + '张');
-        return list;
+        return extract(html);
     }
     getCategories() {
         return {
