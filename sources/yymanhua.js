@@ -62,8 +62,11 @@ var SOURCE = installSource(new (class extends MangaSource {
     }
 
     parseSearch(html, page) {
+        dbgReset();
+        dbg('ⓐparseSearch 入口 html=' + String(html || '').length);
         var list = [];
         var nodes = DOM(html).select('ul.mh-list > li');
+        dbg('ⓑ搜索节点=' + nodes.length);
         for (var i = 0; i < nodes.length; i++) {
             var node = nodes[i];
             list.push({
@@ -74,6 +77,7 @@ var SOURCE = installSource(new (class extends MangaSource {
                 author: null
             });
         }
+        dbg('ⓒ搜索结果=' + list.length);
         return list;
     }
 
@@ -143,14 +147,18 @@ var SOURCE = installSource(new (class extends MangaSource {
     }
 
     parseInfo(html, cid) {
+        dbgReset();
+        dbg('ⓐparseInfo 入口 cid=' + cid + ' html=' + String(html || '').length);
         var body = DOM(html);
         var authorNodes = body.select('p.detail-info-tip > span:nth-child(1) > a');
         var authors = [];
         for (var i = 0; i < authorNodes.length; i++) {
             authors.push(authorNodes[i].text());
         }
+        var title = body.text('p.detail-info-title');
+        dbg('ⓑ详情标题=' + (title || '空') + ' 作者节点=' + authorNodes.length);
         return {
-            title: body.text('p.detail-info-title'),
+            title: title,
             cover: body.src('img.detail-info-cover'),
             update: match('\\d+-\\d+-\\d+', body.text('div.detail-list-form-title'), 0),
             author: authors.join(','),
