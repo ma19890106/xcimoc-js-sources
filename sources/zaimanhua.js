@@ -1,16 +1,111 @@
 const apiBaseUrl = 'https://v4api.zaimanhua.com';
 const pcBaseUrl = 'https://manhua.zaimanhua.com';
+// 登录后台接口（借鉴上游：新 account-api 优先，失败回退旧 i.zaimanhua.com）
+const accountBaseUrl = 'https://account-api.zaimanhua.com';
 
 // ---- 登录工具 ----
-function loginToken() {
+function readLogin() {
     var l = getLogin();
-    if (!l) return '';
-    try { var o = JSON.parse(l); return o.token || ''; } catch (e) { return ''; }
+    if (!l) return null;
+    try { return JSON.parse(l); } catch (e) { return null; }
+}
+
+// 解析 JWT 的 exp 判断 token 是否过期（非 JWT 或无法解析时按未过期处理）
+function tokenExpired(token) {
+    try {
+        var parts = String(token || '').split('.');
+        if (parts.length !== 3) return false;
+        var payload = JSON.parse(base64UrlDecode(parts[1]));
+        return !!(payload && payload.exp && payload.exp * 1000 <= Date.now());
+    } catch (e) {
+        return false;
+    }
+}
+
+// 兼容多种登录返回字段：token / user.token / userInfo.token
+function tokenFromResponse(body) {
+    try {
+        var json = JSON.parse(body);
+        var data = json && json.data;
+        var token = (data && (data.token
+            || (data.user && data.user.token)
+            || (data.userInfo && data.userInfo.token))) || '';
+        var uid = (data && ((data.user && data.user.uid) || (data.userInfo && data.userInfo.uid))) || '';
+        return {
+            token: token,
+            uid: uid,
+            errmsg: (json && (json.errmsg || json.msg)) || ''
+        };
+    } catch (e) {
+        return null;
+    }
+}
+
+// 登录：先试新 account-api（POST form），失败回退旧 i.zaimanhua.com（本地原逻辑）
+function doLogin(username, password) {
+    var passwdMd5 = md5(password);
+    var form = 'username=' + encodeURIComponent(username) + '&passwd=' + passwdMd5;
+    var res = fetch(accountBaseUrl + '/v1/login/passwd', {
+        method: 'POST',
+        contentType: 'application/x-www-form-urlencoded;charset=utf-8',
+        headers: {
+            'User-Agent': 'Dart/3.6 (dart:io)',
+            'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8',
+            'Referer': 'https://i.zaimanhua.com/login'
+        },
+        body: form
+    });
+    log('[login] account-api status=' + (res ? res.status : 'null') + ' bodyLen=' + ((res && res.body) ? res.body.length : 0));
+    var parsed = (res && res.status === 200 && res.body) ? tokenFromResponse(res.body) : null;
+
+    if (!parsed || !parsed.token) {
+        // 回退旧接口（本地原逻辑）
+        res = fetch('https://i.zaimanhua.com/lpi/v1/login/passwd?username=' + encodeURIComponent(username) + '&passwd=' + passwdMd5, {
+            method: 'POST',
+            headers: { 'Referer': 'https://i.zaimanhua.com/login' }
+        });
+        log('[login] legacy status=' + (res ? res.status : 'null') + ' bodyLen=' + ((res && res.body) ? res.body.length : 0));
+        parsed = (res && res.status === 200 && res.body) ? tokenFromResponse(res.body) : null;
+    }
+
+    if (parsed && parsed.token) {
+        setLogin(JSON.stringify({
+            token: parsed.token,
+            uid: String(parsed.uid || ''),
+            username: username,
+            password: password
+        }));
+        log('[login] success, token saved, uid=' + parsed.uid);
+        return { success: true, message: '登录成功' };
+    }
+    var msg = parsed && parsed.errmsg ? parsed.errmsg : '';
+    if (!msg) msg = res && res.status ? ('登录失败(' + res.status + ')') : '网络错误';
+    log('[login] failed: ' + msg);
+    return { success: false, message: msg };
+}
+
+// 取有效 token：过期则用保存的账号密码自动重登
+function ensureToken() {
+    var o = readLogin();
+    if (!o) return '';
+    var token = o.token || '';
+    if (token && !tokenExpired(token)) return token;
+    var account = o.username || o.account || '';
+    var password = o.password || '';
+    if (account && password) {
+        log('[login] token missing/expired, trying re-login');
+        var r = doLogin(account, password);
+        if (r && r.success) {
+            var next = readLogin();
+            if (next && next.token) return next.token;
+        }
+    }
+    return '';
 }
 
 function authHeaders() {
     var h = { 'User-Agent': 'Dart/3.6 (dart:io)', platform: 'android' };
-    var t = loginToken();
+    var t = ensureToken();
     if (t) h['authorization'] = 'Bearer ' + t;
     return h;
 }
@@ -301,7 +396,7 @@ var SOURCE = installSource(new (class extends MangaSource {
 
     getImagesRequest(cid, path) {
         var url = format('%s/app/v1/comic/chapter/%s/%s?platform=android&_v=2.2.4&_c=101_01_01_000', pcBaseUrl, cid, path);
-        var t = loginToken();
+        var t = ensureToken();
         if (!t) {
             showToast('未登录，再漫画可能使用受限');
         }
@@ -332,7 +427,7 @@ var SOURCE = installSource(new (class extends MangaSource {
             Referer: 'https://manhua.zaimanhua.com/',
             'user-agent': 'Dalvik/2.1.0 (Linux; U; Android 12; SM-N9700 Build/SP1A.210812.016);'
         };
-        var t = loginToken();
+        var t = ensureToken();
         if (t) h['authorization'] = 'Bearer ' + t;
         return h;
     }
@@ -342,42 +437,16 @@ var SOURCE = installSource(new (class extends MangaSource {
     }
 
     login(params) {
-        var username = (params && params.account) || '';
+        var username = (params && (params.account || params.username)) || '';
         var password = (params && params.password) || '';
         log('[login] account=' + username + ' hasPassword=' + (password ? 'yes' : 'no'));
         if (!username || !password) return { success: false, message: '请输入账号和密码' };
-        var passwdMd5 = md5(password);
-        var res = fetch('https://i.zaimanhua.com/lpi/v1/login/passwd?username=' + encodeURIComponent(username) + '&passwd=' + passwdMd5, {
-            method: 'POST',
-            headers: { 'Referer': 'https://i.zaimanhua.com/login' }
-        });
-        log('[login] http status=' + (res ? res.status : 'null') + ' bodyLen=' + ((res && res.body) ? res.body.length : 0));
-        if (res && res.status === 200 && res.body) {
-            try {
-                var json = JSON.parse(res.body);
-                var data = json && json.data;
-                if (data && data.user && data.user.token) {
-                    var user = data.user;
-                    setLogin(JSON.stringify({ token: user.token, uid: String(user.uid), username: username, password: password }));
-                    log('[login] success, token saved, uid=' + user.uid);
-                    return { success: true, message: '登录成功' };
-                }
-                log('[login] response no token');
-                return { success: false, message: '登录失败' };
-            } catch (e) {
-                log('[login] parse error: ' + e);
-                return { success: false, message: '登录失败' };
-            }
-        }
-        return { success: false, message: res && res.status ? ('登录失败(' + res.status + ')') : '网络错误' };
+        return doLogin(username, password);
     }
 
     getLoginState() {
-        var l = getLogin();
-        if (l) {
-            try { var o = JSON.parse(l); return { loggedIn: !!o.token }; } catch (e) { }
-        }
-        return { loggedIn: false };
+        var o = readLogin();
+        return { loggedIn: !!(o && o.token && !tokenExpired(o.token)) };
     }
 
     logout() {
@@ -397,7 +466,7 @@ var SOURCE = installSource(new (class extends MangaSource {
         log('[auto_sign] auto_sign=' + String(autoSign) + ' enabled=' + enabled);
         if (!enabled) return { success: false, message: '未开启自动签到' };
 
-        var token = loginToken();
+        var token = ensureToken();
         if (!token) {
             log('[auto_sign] enabled but no login token, skip');
             return { success: false, message: '未登录' };
@@ -422,7 +491,7 @@ var SOURCE = installSource(new (class extends MangaSource {
 
     onSettingsAction(key) {
         if (key === 'sign_in') {
-            var token = loginToken();
+            var token = ensureToken();
             if (!token) return { success: false, message: '请先登录' };
             log('[sign] token present len=' + token.length);
             var res = fetch('https://m.zaimanhua.com/lpi/v1/task/sign_in?_v=15', {
