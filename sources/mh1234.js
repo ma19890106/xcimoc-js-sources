@@ -35,7 +35,10 @@ var SOURCE = installSource(new (class extends MangaSource {
             title: '漫画1234',
             baseUrl: mHost,
             hosts: ['wmh1234.com', 'mh1234.com'],
-            cidRegex: 'comic/(\\d+)\\.html'
+            cidRegex: 'comic/(\\d+)\\.html',
+            webConfig: {
+                images: { useWebParser: true }
+            }
         });
     }
 
@@ -163,42 +166,11 @@ var SOURCE = installSource(new (class extends MangaSource {
         dbg('①取图请求 path=' + path);
         // 新版 token：直接读独立阅读域，一次请求拿 HTML（绕开 /go/ 跳转）
         if (/^\d+_\d+$/.test(path)) {
-            // 旧版 comicId_chapId：章节页会 302 到 /go/{token}。宿主若不对图片请求跟随重定向，
-            // 会拿到空 body 而不调用 parseImages（表现为一直加载+解析错误）。
-            // 这里脚本自己先取一次，把 token 挖出来，直接返回 reader 直链给宿主，
-            // 让宿主的正式请求只是一次干净的 200，彻底移走 302 这一跳。
+            // 旧版 comicId_chapId：章节页 302 到 /go/{token}，再由 JS 跳到 reader 域。
+            // WebView 原生执行 JS 跳转，把 302 + location.replace 交给宿主 WebView 处理。
+            dbg('②走章节页(WebView)');
             var parts = path.split('_');
-            var chapterUrl = mHost + 'comic/' + parts[0] + '/' + parts[1] + '.html';
-            dbg('②-1脚本预取章节页');
-            var token = '';
-            try {
-                var r = fetch(chapterUrl, { headers: pageHeaders() });
-                var status = r && r.status;
-                var hdrs = (r && r.headers) || {};
-                var loc = '';
-                for (var k in hdrs) {
-                    if (String(k).toLowerCase() === 'location') { loc = String(hdrs[k]); break; }
-                }
-                dbg('②-2预取 status=' + status + ' location=' + (loc ? '有' : '无'));
-                // 情形一：宿主 fetch 未跟随 302，token 在响应头 Location 里
-                var m1 = /\/go\/([A-Za-z0-9+/=_-]+)/.exec(loc);
-                if (m1) token = m1[1];
-                // 情形二：已跟随，落到 /go/ 跳转页，token 在 location.replace 里
-                if (!token && r && r.body) {
-                    var m2 = /location\.replace\(\s*["']([^"']*\/r\/([A-Za-z0-9+/=_-]+))["']/.exec(r.body);
-                    if (m2) token = m2[2];
-                }
-                dbg('②-3token=' + (token ? token.slice(0, 12) + '…' : '未取得'));
-            } catch (e) {
-                dbg('②-2预取异常 ' + e);
-            }
-            if (token) {
-                dbg('②-4返回reader直链');
-                return { url: readerHost + 'r/' + token, headers: pageHeaders(mHost) };
-            }
-            // 预取失败：退回原章节页 URL，行为与旧版一致，不引入回归
-            dbg('②-4预取失败，退回章节页');
-            return { url: chapterUrl, headers: pageHeaders() };
+            return { url: mHost + 'comic/' + parts[0] + '/' + parts[1] + '.html', headers: pageHeaders() };
         }
         dbg('②走reader直链');
         return { url: readerHost + 'r/' + path, headers: pageHeaders(mHost) };
