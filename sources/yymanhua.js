@@ -50,6 +50,12 @@ var SOURCE = installSource(new (class extends MangaSource {
         });
     }
 
+    // 每次创建解析器时弹一条，确认脚本确实被 App 加载（仅调试用）
+    initWhenParserCreate() {
+        showToast('[YY] 脚本已加载 v1.0.16');
+        return null;
+    }
+
     getUrl(cid) {
         return baseUrl + '/' + cid + '/';
     }
