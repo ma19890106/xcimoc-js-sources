@@ -30,31 +30,69 @@ function showLoginToastOnce() {
     showToast('请先登录 vomic漫 账号');
 }
 
-// 章节列表：站点改版 Next.js 后章节不在 DOM，而在 RSC flight 数据的
-// $L1e 组件里（转义 JSON）：\"list\":[{\"id\":...,\"name\":...,\"group_name\":...}]。
-// 先试 flight 提取，失败再回退旧的 DOM 选择器（兼容老版本页面）。
+// 从 start 处的 '[' 开始，括号配对提取完整 JSON 数组（正确处理字符串内的括号）。
+// 借鉴上游 XCimoc 源：比正则 [\\s\\S]*? 更可靠，遇到嵌套对象/字符串内的 ] 不会截断。
+function readJsonArray(text, start) {
+    var depth = 0;
+    var inString = false;
+    var escaped = false;
+    for (var i = start; i < text.length; i++) {
+        var ch = text.charAt(i);
+        if (inString) {
+            if (escaped) escaped = false;
+            else if (ch === '\\') escaped = true;
+            else if (ch === '"') inString = false;
+        } else if (ch === '"') {
+            inString = true;
+        } else if (ch === '[' || ch === '{') {
+            depth++;
+        } else if (ch === ']' || ch === '}') {
+            depth--;
+            if (depth === 0 && ch === ']') return text.substring(start, i + 1);
+        }
+    }
+    return null;
+}
+
+// 章节列表：站点改版 Next.js 后章节不在 DOM，而在 self.__next_f.push 的 RSC flight 数据里。
+// 先拼接所有 flight 段，再用 readJsonArray 提取 "list":[...]，失败再回退 DOM 选择器。
 function parseChapterList(html) {
     var list = [];
-    var s = String(html || '');
+    var page = String(html || '');
     try {
-        // flight 数据里 list 是转义的：\"list\":[{\"id\":...}]，也可能引用 \"list\":\"$21\"（该情形无内联数据）
-        var m = /\\"list\\":(\[\\"\$21|\[\{\\"id\\"[\s\S]*?\}\])/.exec(s);
-        if (m && m[1].indexOf('[{') === 0) {
-            var arr = JSON.parse(m[1].replace(/\\"/g, '"').replace(/\\u0026/g, '&'));
+        // 拼接 Next.js flight 数据（每段是转义 JSON 字符串，先 JSON.parse 得到真实内容）
+        var flightScripts = page.match(/self\.__next_f\.push\(\[1,\s*"(?:\\.|[^"\\])*"\]\)/g) || [];
+        var flight = '';
+        for (var f = 0; f < flightScripts.length; f++) {
+            var pStart = flightScripts[f].indexOf('[1,') + 3;
+            var pEnd = flightScripts[f].lastIndexOf('])');
+            if (pStart < 3 || pEnd <= pStart) continue;
+            try { flight += JSON.parse(flightScripts[f].substring(pStart, pEnd).trim()); } catch (e) { }
+        }
+        // 在拼好的 flight 里找所有 "list":[
+        var listPattern = /"list"\s*:\s*\[/g;
+        var listMatch;
+        while ((listMatch = listPattern.exec(flight)) !== null) {
+            var arrayStart = flight.indexOf('[', listMatch.index);
+            var arrayText = readJsonArray(flight, arrayStart);
+            if (!arrayText) continue;
+            var arr;
+            try { arr = JSON.parse(arrayText); } catch (e) { continue; }
+            if (!arr.length || !arr[0] || arr[0].car_id === undefined) continue;
             for (var i = 0; i < arr.length; i++) {
                 var ch = arr[i];
-                if (!ch || !ch.id) continue;
-                var group = ch.group_name || '';
+                if (!ch || ch.id === undefined || ch.car_id === undefined || !ch.name) continue;
                 list.push({
-                    title: ch.name || ('第' + ch.id + '话'),
-                    path: '/chapter/' + (ch.car_id || '') + '/' + ch.id,
-                    group: group
+                    title: decodeText(ch.name),
+                    path: '/chapter/' + ch.car_id + '/' + ch.id,
+                    group: ch.group_name || ''
                 });
             }
+            if (list.length) break;
         }
     } catch (e) { /* flight 解析失败，回退 DOM */ }
     if (!list.length) {
-        var nodes = DOM(s).select('a.chapter, a[href^="/chapter/"]');
+        var nodes = DOM(page).select('a.chapter, a[href^="/chapter/"]');
         for (var j = 0; j < nodes.length; j++) {
             var path = nodes[j].href();
             if (!path) continue;
