@@ -157,49 +157,76 @@ var SOURCE = installSource(new (class extends MangaSource {
     parseImages(html) {
         var list = [];
         var s = String(html || '');
-        function extract(doc) {
+        log('[mh1234] parseImages 入口 html=' + s.length);
+
+        function scan(text) {
             var out = [];
-            // 正则优先：长篇阅读页会把整本目录（2500+ 个 a 标签）塞进来，Jsoup DOM 解析会卡死。
-            // 先在 .reader-content 区域内用正则取图；失败再退到全页正则；最后才用 DOM。
             try {
-                var scope = String(doc || '');
-                // reader-content 是 <main> 标签，内部有嵌套 div，不能用 </div> 截断；直接全页正则即可。
                 // 正文图一律用 data-src/data-original；封面在 hidden 的 metadata 里用普通 src —— 只认 data-* 即可排除封面。
                 var re = /<img[^>]+(?:data-src|data-original)="([^"]+)"[^>]*>/gi;
                 var m;
-                while ((m = re.exec(scope)) !== null) {
+                while ((m = re.exec(text)) !== null) {
                     var u = m[1];
                     if (!u || /placeholder|logo|icon|cover|avatar/i.test(u)) continue;
                     var f = full(u);
                     if (f && /^https?:/.test(f) && out.indexOf(f) < 0) out.push({ url: f, lazy: false });
                 }
-            } catch (e) { /* 走下一层 */ }
+            } catch (e) { /* 走下一层兜底 */ }
+            return out;
+        }
+
+        function extract(doc) {
+            var scope = String(doc || '');
+            var out = [];
+            // 长篇阅读页把整本目录（2500+ 个 a 标签）塞在 </main> 之后，正文图全在 <main> 内。
+            // 只扫正文区间，避免旧设备对 310KB 做无用的全页扫描；取不到再退回全页、最后才用 DOM。
+            var end = scope.indexOf('</main>');
+            if (end > 0) out = scan(scope.substring(0, end));
+            if (!out.length) out = scan(scope);
             if (!out.length) {
                 try {
                     var body = DOM(doc);
                     var imgs = body.select('.reader-content img, .reader-image, img.lazy');
                     for (var i = 0; i < imgs.length; i++) {
-                        var u = imgs[i].attr('data-src') || imgs[i].attr('data-original') || imgs[i].src() || '';
-                        if (!u || u.indexOf('placeholder') >= 0) continue;
-                        var f = full(u);
-                        if (f && /^https?:/.test(f) && out.indexOf(f) < 0) out.push({ url: f, lazy: false });
+                        var u2 = imgs[i].attr('data-src') || imgs[i].attr('data-original') || imgs[i].src() || '';
+                        if (!u2 || u2.indexOf('placeholder') >= 0) continue;
+                        var f2 = full(u2);
+                        if (f2 && /^https?:/.test(f2) && out.indexOf(f2) < 0) out.push({ url: f2, lazy: false });
                     }
                 } catch (e) { /* 安全返回 */ }
             }
             return out;
         }
-        // 旧版章节页：OkHttp 跟随 302 后是 JS 跳转页，提取 reader 地址同步重取一次
-        var jump = /location\.replace\("(https?:\/\/[^"]+)"\)/.exec(s);
-        if (jump) {
-            try {
-                var r = fetch(jump[1], { headers: pageHeaders(mHost) });
-                if (r && r.status === 200 && r.body) {
-                    list = extract(r.body);
-                    if (list.length) return list;
+
+        // 正文页必有 data-src/data-original，跳转页没有 —— 避免在 310KB 正文页上白跑一遍跳转正则。
+        if (s.indexOf('data-src') < 0 && s.indexOf('data-original') < 0) {
+            // 旧版章节页：OkHttp 跟随 302 后是 JS 跳转页，提取 reader 地址同步重取一次。
+            // 旧设备上同步请求偶发超时：失败重取一次，避免直接 fallback 到跳转页导致必然 0 张。
+            var jump = /location\.replace\("(https?:\/\/[^"]+)"\)/.exec(s);
+            if (jump) {
+                for (var attempt = 0; attempt < 2; attempt++) {
+                    try {
+                        var r = fetch(jump[1], { headers: pageHeaders(mHost) });
+                        log('[mh1234] 重取#' + (attempt + 1) + ' status=' + (r && r.status) + ' body=' + (r && r.body ? r.body.length : 0));
+                        if (r && r.status === 200 && r.body) {
+                            list = extract(r.body);
+                            if (list.length) break;
+                        }
+                        // 4xx 是明确的客户端错误，重试无意义。
+                        if (r && r.status >= 400 && r.status < 500) break;
+                    } catch (e) {
+                        log('[mh1234] 重取#' + (attempt + 1) + ' 异常: ' + e);
+                    }
                 }
-            } catch (e) { /* 重取失败，继续用原始 html 兜底 */ }
+                if (list.length) {
+                    log('[mh1234] parseImages 完成(跳转) ' + list.length + ' 张');
+                    return list;
+                }
+            }
         }
-        return extract(html);
+        list = extract(s);
+        log('[mh1234] parseImages 完成(直出) ' + list.length + ' 张');
+        return list;
     }
     getCategories() {
         return {
