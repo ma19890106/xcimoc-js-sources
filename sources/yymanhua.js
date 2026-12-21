@@ -1,3 +1,4 @@
+// v1.0.18 clean build — 无调试断点，纯功能版
 const baseUrl = 'https://www.yymanhua.com';
 const desktopUserAgent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36 Edg/156.0.0.0';
 
