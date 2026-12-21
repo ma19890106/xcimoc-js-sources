@@ -157,7 +157,6 @@ var SOURCE = installSource(new (class extends MangaSource {
     parseImages(html) {
         var list = [];
         var s = String(html || '');
-        log('[mh1234] parseImages 入口 html=' + s.length);
 
         function scan(text) {
             var out = [];
@@ -201,32 +200,18 @@ var SOURCE = installSource(new (class extends MangaSource {
         // 正文页必有 data-src/data-original，跳转页没有 —— 避免在 310KB 正文页上白跑一遍跳转正则。
         if (s.indexOf('data-src') < 0 && s.indexOf('data-original') < 0) {
             // 旧版章节页：OkHttp 跟随 302 后是 JS 跳转页，提取 reader 地址同步重取一次。
-            // 旧设备上同步请求偶发超时：失败重取一次，避免直接 fallback 到跳转页导致必然 0 张。
             var jump = /location\.replace\("(https?:\/\/[^"]+)"\)/.exec(s);
             if (jump) {
-                for (var attempt = 0; attempt < 2; attempt++) {
-                    try {
-                        var r = fetch(jump[1], { headers: pageHeaders(mHost) });
-                        log('[mh1234] 重取#' + (attempt + 1) + ' status=' + (r && r.status) + ' body=' + (r && r.body ? r.body.length : 0));
-                        if (r && r.status === 200 && r.body) {
-                            list = extract(r.body);
-                            if (list.length) break;
-                        }
-                        // 4xx 是明确的客户端错误，重试无意义。
-                        if (r && r.status >= 400 && r.status < 500) break;
-                    } catch (e) {
-                        log('[mh1234] 重取#' + (attempt + 1) + ' 异常: ' + e);
+                try {
+                    var r = fetch(jump[1], { headers: pageHeaders(mHost) });
+                    if (r && r.status === 200 && r.body) {
+                        list = extract(r.body);
+                        if (list.length) return list;
                     }
-                }
-                if (list.length) {
-                    log('[mh1234] parseImages 完成(跳转) ' + list.length + ' 张');
-                    return list;
-                }
+                } catch (e) { /* 重取失败，继续用原始 html 兜底 */ }
             }
         }
-        list = extract(s);
-        log('[mh1234] parseImages 完成(直出) ' + list.length + ' 张');
-        return list;
+        return extract(s);
     }
     getCategories() {
         return {
