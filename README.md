@@ -113,6 +113,9 @@ https://cdn.jsdelivr.net/gh/ma19890106/xcimoc-js-sources@main
 >
 > **注意：不要用 `fastly.jsdelivr.net`** —— 独立缓存节点，会长期卡在旧版清单，
 > 导致新源/新版本一直拉不到。只认 `cdn.jsdelivr.net`（不带 fastly 前缀）。
+>
+> 本仓库已配置自动清理：每次推送更新后会自动清除 jsDelivr 的源包缓存，
+> 用 `cdn.jsdelivr.net` 订阅的通常几分钟内就能拿到新版；若仍卡住，仍可换 gh-proxy 地址。
 
 # XCimoc 动态漫画源仓库
 
