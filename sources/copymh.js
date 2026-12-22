@@ -65,6 +65,19 @@ var SEARCH_API = getSetting('search_api') || DEFAULT_SEARCH_API;
 const DEFAULT_API_BASE = 'https://api.copy4000.com';
 var apiBase = getSetting('api_base') || DEFAULT_API_BASE;
 
+// 经接口实测能返回真实数据的域名白名单：
+// share 侧章节页含 contentKey/cct，api 侧分类接口 code=200。
+// network21 偶发下发无关域名（如 api=t66y.com）或旧域名（www.2025copy.com），
+// 只接受名单内的值，避免脏数据写进持久化设置。
+const VALID_SHARE_HOSTS = [
+    'www.copy4000.com', 'www.copy3000.com', 'www.2026copy.com',
+    'www.copy5000.com', 'www.copy7000.com', 'www.copy20.com', 'www.mangacopy.com'
+];
+const VALID_API_HOSTS = [
+    'api.copy4000.com', 'api.copy3000.com', 'api.2026copy.com',
+    'api.copy5000.com', 'api.copy7000.com'
+];
+
 // network21 探测请求头：platform/region/version/webp 等参数会影响返回的域名列表
 // 缺少这些头时服务器可能返回错误的 share/api（例如缺 region 会拿到非大陆线路）
 function networkHeaders() {
@@ -101,15 +114,18 @@ function probeNetwork() {
             var share = (r.share && r.share.length) ? r.share[0] : '';
             // api[0][0] → apiBase（API 域，用于分类、章节等接口）
             var api = (r.api && r.api.length && r.api[0].length) ? r.api[0][0] : '';
-            if (!share && !api) continue;
-            if (share) {
+            // 只接受实测可用的域名，脏值忽略并保留现有配置
+            var shareOk = share && VALID_SHARE_HOSTS.indexOf(String(share).toLowerCase()) >= 0;
+            var apiOk = api && VALID_API_HOSTS.indexOf(String(api).toLowerCase()) >= 0;
+            if (!shareOk && !apiOk) continue;
+            if (shareOk) {
                 var newWebsite = 'https://' + share;
                 if (newWebsite !== website) {
                     website = newWebsite;
                     setSetting('website', newWebsite);
                 }
             }
-            if (api) {
+            if (apiOk) {
                 var newApiBase = 'https://' + api;
                 if (newApiBase !== apiBase) {
                     apiBase = newApiBase;
@@ -307,6 +323,8 @@ function imgFail(stage, extra) {
         _imgFailLogged = true;
         try { log(msg); } catch (e) { }
     }
+    // 仅解析失败时弹一条屏幕提示，正常阅读不打扰；真机复现时截屏即可定位
+    try { showToast('[copy] 图片失败 ' + (extra || stage)); } catch (e) { }
 }
 
 var SOURCE = installSource(new (class extends MangaSource {
