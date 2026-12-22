@@ -52,6 +52,21 @@
       "keyword": "海贼王",
       "cid": "139bz",
       "note": "MangaBZ：搜索「漫画」无结果，改用海贼王正篇（实测 984 章、图片全通）"
+    },
+    "106": {
+      "keyword": "海贼王",
+      "skipSteps": ["images"],
+      "note": "komiic：需登录账号才能拿图片，自动化环境无登录态，跳过图片步骤"
+    },
+    "12": {
+      "keyword": "海贼王",
+      "skipSteps": ["chapter", "images"],
+      "note": "再漫画：需登录账号才能拿章节和图片，自动化环境无登录态，跳过这两步"
+    },
+    "110": {
+      "keyword": "海贼王",
+      "skipSteps": ["images"],
+      "note": "vomic漫：章节游客可读，但图片接口需登录 Cookie，自动化环境无登录态，跳过图片"
     }
   }
 }

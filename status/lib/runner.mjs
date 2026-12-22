@@ -49,6 +49,13 @@ export function normalizeCase(raw) {
     if (raw.cid !== undefined && raw.cid !== null && String(raw.cid).trim()) out.cid = String(raw.cid).trim();
     if (typeof raw.chapterPath === 'string' && raw.chapterPath.trim()) out.chapterPath = raw.chapterPath.trim();
     if (raw.skipSearch === true) out.skipSearch = true;
+    // skipSteps: 自动化环境无法验证的阶段（如需登录 Cookie / CF 验证），只测能测的步骤。
+    // 限定为合法阶段名，避免误配。
+    if (Array.isArray(raw.skipSteps)) {
+        const allowed = new Set(['search', 'info', 'chapter', 'images']);
+        const steps = raw.skipSteps.filter((s) => typeof s === 'string' && allowed.has(s));
+        if (steps.length) out.skipSteps = steps;
+    }
     if (typeof raw.note === 'string' && raw.note.trim()) out.note = raw.note.trim().slice(0, 200);
     return Object.keys(out).length > 0 ? out : null;
 }
@@ -117,6 +124,23 @@ function checkImageUrl(url, headers, timeoutMs) {
 }
 
 function finalize(result, t0) {
+    // 应用测试数据里声明的跳过阶段：这些环节在自动化环境无法验证（如需登录 Cookie），
+    // 统一标记为 skip 并清除错误，让整体按「部分可用」呈现，而不是误报失败。
+    if (Array.isArray(result._skipSteps) && result._skipSteps.length) {
+        const why = '自动化环境无法验证（需登录 Cookie / 浏览器渲染等），已跳过';
+        for (const s of result.steps) {
+            if (result._skipSteps.includes(s.name)) {
+                s.status = 'skip';
+                s.detail = why;
+                s.error = null;
+            }
+        }
+        // 若整体错误来自被跳过的阶段，一并清掉
+        if (result.error && result._skipSteps.some((n) => result.error.indexOf(n) === 0)) {
+            result.error = null;
+        }
+        delete result._skipSteps;
+    }
     result.durationMs = Date.now() - t0;
     const steps = result.steps;
     if (steps.some((s) => s.status === 'fail')) {
@@ -158,6 +182,7 @@ export function testSource({ root, sdk, entry, keyword, timeoutMs, testCase = nu
         durationMs: 0,
         steps: [],
         logs: [],
+        _skipSteps: testCase && testCase.skipSteps ? testCase.skipSteps.slice() : null,
         case: testCase,
     };
     const logs = [];
