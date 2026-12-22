@@ -69,6 +69,17 @@ function recordFail(stage, url) {
         _failLogged = true;
         try { log('[ykmh] 图片解析失败 stage=' + stage + ' url=' + snippet); } catch (e) { }
     }
+    // 仅失败时弹一条屏幕提示，正常阅读不打扰；真机复现时截屏即可定位
+    try { showToast('[ykmh] 图片失败 ' + stage + ' ' + snippet); } catch (e) { }
+}
+
+// CF 拦截页检测：搜索/详情/章节撞到 Cloudflare 时会返回空列表并让宿主弹「解析错误」。
+// 这里只弹一条屏幕提示，不改请求头也不重试（1.1.0 曾动头导致连续误判，已回退基线）。
+var CF_BLOCK_RE = /Just a moment|Attention Required|cf-browser-verification|challenges\.cloudflare|Connect Error|访问验证|安全验证|error code: (1006|1020|1010|1015)/i;
+function cfToast(stage, html) {
+    if (!CF_BLOCK_RE.test(String(html || '').slice(0, 3000))) return false;
+    try { showToast('[ykmh] ' + stage + ' 被CF拦截'); } catch (e) { }
+    return true;
 }
 
 // 本站图片域名：主站 + 已知图床（Venera 用 js.haotuyk.top）。排除广告/推荐位外链。
@@ -97,6 +108,7 @@ var SOURCE = installSource(new (class extends MangaSource {
     }
 
     parseSearch(html, page) {
+        cfToast('搜索', html);
         var list = [];
         // 兜底：CF 拦截页/坏响应时 DOM 节点缺失，逐项 try-catch 避免抛异常弹「解析错误」
         try {
@@ -137,6 +149,7 @@ var SOURCE = installSource(new (class extends MangaSource {
     }
 
     parseInfo(html, cid) {
+        cfToast('详情', html);
         // 兜底：站点偶发返回 CF 拦截页/半截 HTML，节点缺失时不能抛异常，
         // 否则宿主弹「解析错误」。异常时返回带 cid 的安全对象，不崩整页。
         var body = DOM(html);
@@ -161,6 +174,7 @@ var SOURCE = installSource(new (class extends MangaSource {
     }
 
     parseChapter(html, comicJson) {
+        cfToast('章节', html);
         var s = String(html || '');
         var list = [];
         var seen = {};
@@ -302,7 +316,7 @@ var SOURCE = installSource(new (class extends MangaSource {
         var s = String(html || '');
         // 只在「明确是 CF 挑战/错误页」时才同步重试（同步 fetch 会阻塞、是「卡很久」的元凶）。
         // 去掉原来 s.length<500 和「无 chapterImages 且无 img」两条过宽条件——正常短章节也会误触发重试导致卡。
-        var looksBad = /Just a moment|Attention Required|cf-browser-verification|challenges\.cloudflare|Connect Error|访问验证|安全验证|error code: (1006|1020|1010|1015)/i.test(s.slice(0, 3000));
+        var looksBad = CF_BLOCK_RE.test(s.slice(0, 3000));
         if (!list.length && looksBad && lastImagesUrl && lastImagesUrl.indexOf('http') === 0) {
             failStage = '';
             try {
