@@ -46,7 +46,7 @@
     },
     "111": {
       "keyword": "海贼王",
-      "note": "YY漫画：搜索「漫画」命中的是短篇，换海贼王长篇（实测 993 章）。此源依赖 CF cookie，状态页图片阶段可能仍失败"
+      "note": "YY漫画：搜索「漫画」命中的是短篇，换海贼王长篇（实测 993 章、13 张图，懒加载已能自动解包验证）"
     },
     "82": {
       "keyword": "海贼王",
@@ -55,17 +55,24 @@
     },
     "106": {
       "keyword": "海贼王",
-      "skipSteps": ["images"],
+      "skipSteps": [
+        "images"
+      ],
       "note": "komiic：需登录账号才能拿图片，自动化环境无登录态，跳过图片步骤"
     },
     "12": {
       "keyword": "海贼王",
-      "skipSteps": ["chapter", "images"],
+      "skipSteps": [
+        "chapter",
+        "images"
+      ],
       "note": "再漫画：需登录账号才能拿章节和图片，自动化环境无登录态，跳过这两步"
     },
     "110": {
       "keyword": "海贼王",
-      "skipSteps": ["images"],
+      "skipSteps": [
+        "images"
+      ],
       "note": "vomic漫：章节游客可读，但图片接口需登录 Cookie，自动化环境无登录态，跳过图片"
     }
   }

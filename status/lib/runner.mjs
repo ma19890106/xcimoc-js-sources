@@ -110,15 +110,31 @@ function hostFetch(request, header, timeoutMs) {
     }, { timeoutMs });
 }
 
-function checkImageUrl(url, headers, timeoutMs) {
-    const resp = hostFetch({ url, method: 'GET', headers }, null, timeoutMs);
+function checkImageUrl(url, headers, timeoutMs, imgEngine, isLazy) {
+    let resp = hostFetch({ url, method: 'GET', headers }, null, timeoutMs);
     if (resp.error) throw new Error('图片请求失败: ' + resp.error);
     if (!(resp.status >= 200 && resp.status < 300)) throw new Error('图片 HTTP ' + resp.status);
+
+    const mediaType = (r) => {
+        const contentType = Object.keys(r.headers || {}).find((k) => k.toLowerCase() === 'content-type');
+        return contentType ? String(r.headers[contentType]).split(';', 1)[0].trim().toLowerCase() : '';
+    };
+
+    // 懒加载图片：首包是打包 JS（text/plain 等），宿主会调 parseLazy(body, url) 解包出真图地址，
+    // 自动化测试要复现这一步，否则会把打包脚本误判成「图片响应类型异常」。
+    const mt0 = mediaType(resp);
+    if (isLazy && imgEngine && mt0 && !mt0.startsWith('image/')) {
+        const realUrl = imgEngine.call('parseLazy', resp.body, url);
+        if (!realUrl || typeof realUrl !== 'string') throw new Error('parseLazy 未解包出图片地址');
+        resp = hostFetch({ url: realUrl, method: 'GET', headers }, null, timeoutMs);
+        if (resp.error) throw new Error('解包后图片请求失败: ' + resp.error);
+        if (!(resp.status >= 200 && resp.status < 300)) throw new Error('解包后图片 HTTP ' + resp.status);
+    }
+
     if (!resp.body) throw new Error('图片响应为空');
-    const contentType = Object.keys(resp.headers || {}).find((k) => k.toLowerCase() === 'content-type');
-    const mediaType = contentType ? String(resp.headers[contentType]).split(';', 1)[0].trim().toLowerCase() : '';
-    if (mediaType && !mediaType.startsWith('image/')) {
-        throw new Error('图片响应类型异常: ' + mediaType);
+    const mt = mediaType(resp);
+    if (mt && !mt.startsWith('image/')) {
+        throw new Error('图片响应类型异常: ' + mt);
     }
     return resp;
 }
@@ -488,15 +504,14 @@ export function testSource({ root, sdk, entry, keyword, timeoutMs, testCase = nu
                 ? imgs.filter((x) => x && ((Array.isArray(x.urls) && x.urls.length > 0) || x.url)).length
                 : 0;
             if (count > 0) {
-                const imageUrl = imgs.flatMap((x) => {
-                    if (!x) return [];
-                    if (typeof x.url === 'string' && x.url.trim()) return [x.url.trim()];
-                    return Array.isArray(x.urls)
-                        ? x.urls.filter((url) => typeof url === 'string' && url.trim()).map((url) => url.trim())
-                        : [];
-                })[0];
+                const firstImg = imgs.find((x) => x && ((Array.isArray(x.urls) && x.urls.length > 0) || x.url));
+                const imageUrl = firstImg
+                    ? (typeof firstImg.url === 'string' && firstImg.url.trim()
+                        ? firstImg.url.trim()
+                        : firstImg.urls.find((u) => typeof u === 'string' && u.trim()))
+                    : null;
                 if (!imageUrl) throw new Error('未解析到可直接访问的图片 URL');
-                const imageResp = checkImageUrl(imageUrl, pickHeaders(imgReq, safeHeader(imgEngine)), timeoutMs);
+                const imageResp = checkImageUrl(imageUrl, pickHeaders(imgReq, safeHeader(imgEngine)), timeoutMs, imgEngine, !!(firstImg && firstImg.lazy));
                 sImages.status = 'ok';
                 sImages.detail = count + ' 张图片，首张资源可访问（HTTP ' + imageResp.status + '）';
                 const lazyCount = imgs.filter((x) => x && x.lazy).length;
