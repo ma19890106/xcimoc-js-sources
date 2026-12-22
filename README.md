@@ -179,4 +179,4 @@ node scripts/validate.mjs   # 校验 index.json 与所有脚本的 SOURCE 元数
 
 (仅供参考)
 
-https://xyrlsz.github.io/xcimoc-js-sources/
+https://ma19890106.github.io/xcimoc-js-sources/
