@@ -67,13 +67,14 @@ var SOURCE = installSource(new (class extends MangaSource {
             hosts: ['mycomic.com'],
             // 有 Cloudflare 防护：默认不启用，需 WebView 完成一次验证
             defaultEnable: false,
+            // 对齐原作者配置：仅开 WebView + 交互验证，handleCloudflare(默认true) 与
+            // cloudflareTimeoutMs(默认30秒，等自动通过的上限) 均用宿主默认值，
+            // 避免 180000 导致长时间转圈、迟迟不弹验证界面。
             webConfig: {
-                // 站点全站 Cloudflare 交互验证：每个阶段都显式开启 CF 处理 + 允许弹出验证界面给用户处理。
-                // 同一站点验证一次后 Cookie 会落盘复用，后续搜索/详情/图片免验证。
-                search: { useWebParser: true, autoScroll: false, handleCloudflare: true, cloudflareTimeoutMs: 180000, interactiveChallenge: true },
-                info: { useWebParser: true, autoScroll: false, handleCloudflare: true, cloudflareTimeoutMs: 180000, interactiveChallenge: true },
-                chapter: { useWebParser: true, autoScroll: false, handleCloudflare: true, cloudflareTimeoutMs: 180000, interactiveChallenge: true },
-                images: { useWebParser: true, autoScroll: false, handleCloudflare: true, cloudflareTimeoutMs: 180000, interactiveChallenge: true }
+                search: { useWebParser: true, autoScroll: false, interactiveChallenge: true },
+                info: { useWebParser: true, autoScroll: false, interactiveChallenge: true },
+                chapter: { useWebParser: true, autoScroll: false, interactiveChallenge: true },
+                images: { useWebParser: true, autoScroll: false, interactiveChallenge: true }
             }
         });
     }
