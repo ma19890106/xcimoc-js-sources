@@ -824,7 +824,8 @@
                     renderAll();
                     return;
                 }
-                fetch('status.json', { cache: 'no-store' })
+                // 附加时间戳查询参数，绕开 GitHub Pages CDN 对 status.json 的缓存
+                fetch('status.json?t=' + Date.now(), { cache: 'no-store' })
                     .then(function (res) {
                         if (!res.ok) throw new Error('HTTP ' + res.status);
                         return res.json();
