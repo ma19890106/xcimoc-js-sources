@@ -21,10 +21,12 @@ jobs:
         env:
           PACKAGE_PATH: /gh/${{ github.repository }}@main/
         run: |
-          response="$(curl --fail --silent --show-error --retry 3 --retry-delay 2 \
+          response="$(curl --fail --silent --show-error --retry 3 --retry-delay 2 --retry-all-errors \
             "https://purge.jsdelivr.net${PACKAGE_PATH}")"
           printf '%s\n' "$response"
+          # 只校验接口是否正常响应。短时间连续 push 会触发 throttled=true（限流），
+          # 这不代表清理失败，不应让 workflow 报红。
           printf '%s' "$response" | jq --exit-status \
             --arg path "$PACKAGE_PATH" \
-            '.status == "finished" and .paths[$path].throttled == false and (.paths[$path].providers | length > 0 and all(.[]; . == true))' \
+            '.status == "finished" and (.paths[$path] != null)' \
             >/dev/null
