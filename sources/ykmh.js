@@ -6,8 +6,12 @@ const IMG_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 14_0 like Mac OS X) AppleWebK
 // 1.1.0~1.1.2 分别试过带 cookie / Chrome120 完整头，均无效，故回退到该基线。
 
 // 章节页 URL 缓存：getImagesRequest 时记下，parseImages 解包失败时用同步 fetch 重取一次。
-// 对齐 YY 1.0.13 的自恢复机制，消除偶发坏响应导致的「解析错误」提示。
-var lastImagesUrl = '';
+// 宿主每次方法调用都新建 QuickJS 引擎，模块级变量无法跨调用传递；
+// setState/getState 由 JsHost.INSTANCE 单例持有，跨引擎共享，重试分支才真正生效。
+var LAST_IMG_URL_KEY = 'ykmh_last_images_url';
+function lastImagesUrl() {
+    try { return getState(LAST_IMG_URL_KEY, '') || ''; } catch (e) { return ''; }
+}
 
 // CF cookie 持久化：对齐 Venera —— 过验证后 cf_clearance 绑定 UA，
 // 后续请求必须带同一个 cookie + 同一个 UA 才能免挑战。存到 setState（按源隔离、跨调用持久）。
@@ -239,11 +243,12 @@ var SOURCE = installSource(new (class extends MangaSource {
     }
 
     getImagesRequest(cid, path) {
-        lastImagesUrl = mHost + path;
+        var url = mHost + path;
+        try { setState(LAST_IMG_URL_KEY, url); } catch (e) { }
         // 用干净头（不带 CF cookie）+ iPhone Safari UA，对齐详情/搜索去 cookie 后稳定那套。
         // 过期的 cf_clearance 会让 CF 每次挑战 → 坏响应 → parseImages 走同步 fetch 重试 → 卡很久。
         // 带 cookie 的版本保留在 parseImages 的同步重试里兜底。
-        return { url: lastImagesUrl, headers: { referer: mHost, 'user-agent': IMG_UA } };
+        return { url: url, headers: { referer: mHost, 'user-agent': IMG_UA } };
     }
 
     parseImages(html) {
@@ -317,12 +322,13 @@ var SOURCE = installSource(new (class extends MangaSource {
         // 只在「明确是 CF 挑战/错误页」时才同步重试（同步 fetch 会阻塞、是「卡很久」的元凶）。
         // 去掉原来 s.length<500 和「无 chapterImages 且无 img」两条过宽条件——正常短章节也会误触发重试导致卡。
         var looksBad = CF_BLOCK_RE.test(s.slice(0, 3000));
-        if (!list.length && looksBad && lastImagesUrl && lastImagesUrl.indexOf('http') === 0) {
+        var savedUrl = lastImagesUrl();
+        if (!list.length && looksBad && savedUrl.indexOf('http') === 0) {
             failStage = '';
             try {
                 // 重试也用干净头（不带过期 cookie），避免戴坏 cookie 再撞一次挑战
                 var retryHeaders = { referer: mHost, 'user-agent': IMG_UA };
-                var retry = fetch(lastImagesUrl, { headers: retryHeaders });
+                var retry = fetch(savedUrl, { headers: retryHeaders });
                 // 这次响应若带 CF cookie（过验证），存下来供后续章节免挑战复用
                 if (retry) {
                     retry._ua = retryHeaders['user-agent'];
@@ -335,7 +341,7 @@ var SOURCE = installSource(new (class extends MangaSource {
         }
         // 最终仍无图才记录失败信号：写 state 供排查，每会话只 log 一次不刷屏。
         if (!list.length) {
-            recordFail(failStage || (looksBad ? 'bad-response' : 'no-image'), lastImagesUrl);
+            recordFail(failStage || (looksBad ? 'bad-response' : 'no-image'), savedUrl);
         }
         return list;
     }

@@ -313,10 +313,16 @@ if (typeof fixJsonQuotes !== 'function') {
 
 // 图片解析诊断 + 坏响应重试（对齐优酷 1.0.5 机制）：
 // 真机「点下一话图片出不来」本地无法复现，加失败信号便于定位卡在哪一步。
-var lastImagesUrl = '';
+// 宿主每次方法调用都新建 QuickJS 引擎（JsMangaParser.withEngine，getChapterImage 不在会话内），
+// 模块级变量无法跨 getImagesRequest → parseImages 传递；必须用 setState/getState
+// （JsHost.INSTANCE 单例，跨引擎共享）持久化章节页 URL，否则坏响应重试分支永不执行。
+var LAST_IMG_URL_KEY = 'copymh_last_images_url';
+function lastImagesUrl() {
+    try { return getState(LAST_IMG_URL_KEY, '') || ''; } catch (e) { return ''; }
+}
 var _imgFailLogged = false;
 function imgFail(stage, extra) {
-    var msg = '[copy] imgFail stage=' + stage + ' url=' + (lastImagesUrl || '')
+    var msg = '[copy] imgFail stage=' + stage + ' url=' + (lastImagesUrl() || '')
         + (extra ? ' ' + extra : '');
     try { setState('copymh_last_img_fail', msg); } catch (e) { }
     if (!_imgFailLogged) {
@@ -479,9 +485,10 @@ var SOURCE = installSource(new (class extends MangaSource {
     }
 
     getImagesRequest(cid, path) {
-        lastImagesUrl = format('%s/comic/%s/chapter/%s', website, cid, path);
+        var url = format('%s/comic/%s/chapter/%s', website, cid, path);
+        try { setState(LAST_IMG_URL_KEY, url); } catch (e) { }
         return {
-            url: lastImagesUrl,
+            url: url,
             headers: this.getHeader()
         };
     }
@@ -520,9 +527,10 @@ var SOURCE = installSource(new (class extends MangaSource {
         var looksBad = s.length < 500
             || /Just a moment|Attention Required|cf-browser-verification|challenges\.cloudflare|Connect Error|访问验证|安全验证/i.test(s.slice(0, 3000))
             || (s.indexOf('contentKey') < 0 && s.indexOf('cct') < 0);
-        if (looksBad && lastImagesUrl && lastImagesUrl.indexOf('http') === 0) {
+        var savedUrl = lastImagesUrl();
+        if (looksBad && savedUrl.indexOf('http') === 0) {
             try {
-                var retry = fetch(lastImagesUrl, { headers: this.getHeader() });
+                var retry = fetch(savedUrl, { headers: this.getHeader() });
                 if (retry && retry.status === 200 && retry.body) {
                     var again = extract(retry.body);
                     if (again && again.length) return again;
