@@ -60,31 +60,8 @@ function saveCfCookie(resp) {
     return;
 }
 
-// 失败信号：解析失败时写一次 state + 每会话最多一条日志（避免分类页那种刷屏）。
-// 日志不含 cookie，仅含阶段与 URL 片段，便于真机出问题时定位是哪一层掉的。
-var FAIL_KEY = 'ykmh_last_fail';
-var _failLogged = false;
-function recordFail(stage, url) {
-    var snippet = String(url || '').replace(/^https?:\/\/[^\/]+/, '').slice(0, 120);
-    try {
-        setState(FAIL_KEY, JSON.stringify({ t: Date.now(), stage: stage, url: snippet }));
-    } catch (e) { }
-    if (!_failLogged) {
-        _failLogged = true;
-        try { log('[ykmh] 图片解析失败 stage=' + stage + ' url=' + snippet); } catch (e) { }
-    }
-    // 仅失败时弹一条屏幕提示，正常阅读不打扰；真机复现时截屏即可定位
-    try { showToast('[ykmh] 图片失败 ' + stage + ' ' + snippet); } catch (e) { }
-}
-
-// CF 拦截页检测：搜索/详情/章节撞到 Cloudflare 时会返回空列表并让宿主弹「解析错误」。
-// 这里只弹一条屏幕提示，不改请求头也不重试（1.1.0 曾动头导致连续误判，已回退基线）。
+// CF 拦截页检测：仅用于 parseImages 判断是否需要同步重试；不改请求头也不重试其它层。
 var CF_BLOCK_RE = /Just a moment|Attention Required|cf-browser-verification|challenges\.cloudflare|Connect Error|访问验证|安全验证|error code: (1006|1020|1010|1015)/i;
-function cfToast(stage, html) {
-    if (!CF_BLOCK_RE.test(String(html || '').slice(0, 3000))) return false;
-    try { showToast('[ykmh] ' + stage + ' 被CF拦截'); } catch (e) { }
-    return true;
-}
 
 // 本站图片域名：主站 + 已知图床（Venera 用 js.haotuyk.top）。排除广告/推荐位外链。
 function isSiteImage(u) {
@@ -112,7 +89,6 @@ var SOURCE = installSource(new (class extends MangaSource {
     }
 
     parseSearch(html, page) {
-        cfToast('搜索', html);
         var list = [];
         // 兜底：CF 拦截页/坏响应时 DOM 节点缺失，逐项 try-catch 避免抛异常弹「解析错误」
         try {
@@ -153,7 +129,6 @@ var SOURCE = installSource(new (class extends MangaSource {
     }
 
     parseInfo(html, cid) {
-        cfToast('详情', html);
         // 兜底：站点偶发返回 CF 拦截页/半截 HTML，节点缺失时不能抛异常，
         // 否则宿主弹「解析错误」。异常时返回带 cid 的安全对象，不崩整页。
         var body = DOM(html);
@@ -178,7 +153,6 @@ var SOURCE = installSource(new (class extends MangaSource {
     }
 
     parseChapter(html, comicJson) {
-        cfToast('章节', html);
         var s = String(html || '');
         var list = [];
         var seen = {};
@@ -265,7 +239,6 @@ var SOURCE = installSource(new (class extends MangaSource {
         // 但图片是宿主图片加载器单独发的裸请求，不带 cookie 就会撞 CF 挑战页→转圈。
         // 对齐 MangaBZ「headers 要透传到图片项」的经验，把 cfHeaders 附到每张图。
         var imgHeaders = cfHeaders();
-        var failStage = '';
         function extract(doc) {
             var list = [];
             try {
@@ -311,7 +284,7 @@ var SOURCE = installSource(new (class extends MangaSource {
                         if (uf && isSiteImage(uf) && list.indexOf(uf) < 0) list.push({ url: uf, lazy: false, headers: imgHeaders });
                     }
                 }
-            } catch (e) { failStage = 'extract-exception'; /* 坏响应，交给外层重试 */ }
+            } catch (e) { /* 坏响应，交给外层重试 */ }
             return list;
         }
         var list = extract(html);
@@ -324,7 +297,6 @@ var SOURCE = installSource(new (class extends MangaSource {
         var looksBad = CF_BLOCK_RE.test(s.slice(0, 3000));
         var savedUrl = lastImagesUrl();
         if (!list.length && looksBad && savedUrl.indexOf('http') === 0) {
-            failStage = '';
             try {
                 // 重试也用干净头（不带过期 cookie），避免戴坏 cookie 再撞一次挑战
                 var retryHeaders = { referer: mHost, 'user-agent': IMG_UA };
@@ -337,11 +309,7 @@ var SOURCE = installSource(new (class extends MangaSource {
                 if (retry && retry.status === 200 && retry.body) {
                     list = extract(retry.body);
                 }
-            } catch (e) { failStage = 'retry-exception'; /* 重试失败，安全返回空列表 */ }
-        }
-        // 最终仍无图才记录失败信号：写 state 供排查，每会话只 log 一次不刷屏。
-        if (!list.length) {
-            recordFail(failStage || (looksBad ? 'bad-response' : 'no-image'), savedUrl);
+            } catch (e) { /* 重试失败，安全返回空列表 */ }
         }
         return list;
     }

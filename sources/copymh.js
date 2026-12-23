@@ -132,7 +132,6 @@ function probeNetwork() {
                     setSetting('api_base', newApiBase);
                 }
             }
-            log('[copy] probeNetwork OK: website=' + website + ' apiBase=' + apiBase);
             return { success: true, message: '探测成功: ' + website + ' / ' + apiBase };
         } catch (e) { /* 该域名不通，试下一个 */ }
     }
@@ -153,7 +152,6 @@ function probeSearchApi() {
             var m = /countApi\s*=\s*["']([^"']+)["']/.exec(pageRes.body);
             if (m && m[1]) {
                 newApi = m[1];
-                log('[copy] countApi extracted: ' + newApi + ' (was ' + SEARCH_API + ')');
             }
         }
     } catch (e) { /* 解析失败用当前 SEARCH_API */ }
@@ -166,7 +164,6 @@ function probeSearchApi() {
             if (json && json.results && json.results.list) {
                 SEARCH_API = newApi;
                 setSetting('search_api', newApi);
-                log('[copy] searchApi OK: ' + website + newApi);
                 return { success: true, message: '搜索接口可用: ' + website + newApi };
             }
         }
@@ -213,19 +210,14 @@ function probeCategories() {
         var apiUrl = (apiBase || website.replace('://www.', '://api.')) + CATEGORIES_API;
         var res = fetch(apiUrl, { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36' } });
         if (!res || res.status !== 200 || !res.body) {
-            log('[copy] probeCategories: fetch failed status=' + (res && res.status));
             return;
         }
         var parsed = parseCategoriesFromApi(res.body);
         if (!parsed || !parsed.subject.length) {
-            log('[copy] probeCategories: parsed empty, keep existing');
             return;
         }
         setSetting('categories', JSON.stringify(parsed));
-        log('[copy] probeCategories: saved subject=' + parsed.subject.length
-            + ' order=' + parsed.order.length);
     } catch (e) {
-        log('[copy] probeCategories error: ' + e);
     }
 }
 
@@ -312,25 +304,12 @@ if (typeof fixJsonQuotes !== 'function') {
 }
 
 // 图片解析诊断 + 坏响应重试（对齐优酷 1.0.5 机制）：
-// 真机「点下一话图片出不来」本地无法复现，加失败信号便于定位卡在哪一步。
 // 宿主每次方法调用都新建 QuickJS 引擎（JsMangaParser.withEngine，getChapterImage 不在会话内），
 // 模块级变量无法跨 getImagesRequest → parseImages 传递；必须用 setState/getState
 // （JsHost.INSTANCE 单例，跨引擎共享）持久化章节页 URL，否则坏响应重试分支永不执行。
 var LAST_IMG_URL_KEY = 'copymh_last_images_url';
 function lastImagesUrl() {
     try { return getState(LAST_IMG_URL_KEY, '') || ''; } catch (e) { return ''; }
-}
-var _imgFailLogged = false;
-function imgFail(stage, extra) {
-    var msg = '[copy] imgFail stage=' + stage + ' url=' + (lastImagesUrl() || '')
-        + (extra ? ' ' + extra : '');
-    try { setState('copymh_last_img_fail', msg); } catch (e) { }
-    if (!_imgFailLogged) {
-        _imgFailLogged = true;
-        try { log(msg); } catch (e) { }
-    }
-    // 仅解析失败时弹一条屏幕提示，正常阅读不打扰；真机复现时截屏即可定位
-    try { showToast('[copy] 图片失败 ' + (extra || stage)); } catch (e) { }
 }
 
 var SOURCE = installSource(new (class extends MangaSource {
@@ -438,8 +417,6 @@ var SOURCE = installSource(new (class extends MangaSource {
         var dnt = '';
         var dntEls = DOM(html).select('#dnt');
         if (dntEls.length) dnt = dntEls[0].attr('value') || '';
-        log('[copy] parseChapter cid=' + cid + ' ccz=' + (ccz ? ccz.length : 0)
-            + ' dnt=' + (dnt ? dnt.length : 0));
         if (!ccz || !dnt) return list;
         try {
             var headers = this.getHeader();
@@ -447,7 +424,6 @@ var SOURCE = installSource(new (class extends MangaSource {
             headers['Referer'] = website + '/comic/' + cid;
             headers['dnts'] = dnt;
             var resp = fetch(website + '/comicdetail/' + cid + '/chapters?format=json', { headers: headers });
-            log('[copy] chapters resp status=' + (resp && resp.status) + ' len=' + (resp && resp.body ? resp.body.length : 0));
             if (!resp || resp.status !== 200 || !resp.body) return list;
             var rootObject = JSON.parse(resp.body);
             if (rootObject.code === 200 && rootObject.results) {
@@ -456,7 +432,6 @@ var SOURCE = installSource(new (class extends MangaSource {
                     var ivStr = encrypted.substring(0, 16);
                     var cipherStr = encrypted.substring(16);
                     var plainText = aesCbcDecrypt(cipherStr, ccz, ivStr);
-                    log('[copy] decrypt ok=' + (!!plainText) + ' len=' + (plainText ? plainText.length : 0));
                     if (!plainText) return list;
                     var parsed = JSON.parse(plainText);
                     var groups = parsed.groups || {};
@@ -477,9 +452,7 @@ var SOURCE = installSource(new (class extends MangaSource {
                 }
             }
         } catch (e) {
-            log('[copy] parseChapter error: ' + e);
         }
-        log('[copy] parsed ' + list.length + ' chapters');
         list.reverse();
         return list;
     }
@@ -535,11 +508,8 @@ var SOURCE = installSource(new (class extends MangaSource {
                     var again = extract(retry.body);
                     if (again && again.length) return again;
                 }
-            } catch (e) { /* 重试失败，记录后安全返回 */ }
+            } catch (e) { /* 重试失败，安全返回空列表 */ }
         }
-        var ckLen = extractVar(s, 'contentKey').length;
-        var cctLen = extractVar(s, 'cct').length;
-        imgFail('empty', 'htmlLen=' + s.length + ' ck=' + ckLen + ' cct=' + cctLen + ' bad=' + looksBad);
         return list;
     }
 
@@ -556,7 +526,6 @@ var SOURCE = installSource(new (class extends MangaSource {
     }
 
     getCategoryRequest(format, page) {
-        log('[category] req page=' + page + ' url=' + format);
         return {
             url: format,
             headers: this.getHeader()
@@ -567,11 +536,8 @@ var SOURCE = installSource(new (class extends MangaSource {
         var list = [];
         var body = DOM(html);
         var target = body.select('div.row.exemptComic-box');
-        log('[category] htmlLen=' + (html ? html.length : 0)
-            + ' exemptComicBox=' + target.length);
         if (target.length) {
             var listAttr = fixJsonQuotes(target[0].attr('list') || '');
-            log('[category] listAttr head=' + listAttr.slice(0, 200));
             try {
                 var array = JSON.parse(listAttr);
                 for (var i = 0; i < array.length; i++) {
@@ -581,9 +547,7 @@ var SOURCE = installSource(new (class extends MangaSource {
                         cover: array[i].cover
                     });
                 }
-                log('[category] parsed ' + list.length + ' comics');
             } catch (e) {
-                log('[category] list attr parse error: ' + e);
             }
         }
         return list;
