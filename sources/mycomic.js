@@ -46,8 +46,8 @@ var SOURCE = installSource(new (class extends MangaSource {
             title: 'MYCOMIC',
             baseUrl: siteBase,
             hosts: ['mycomic.com'],
-            // 有 Cloudflare 防护：默认不启用，需 WebView 完成一次验证
-            defaultEnable: false,
+            // 站点经 Cloudflare 防护，国内直连会被拦；经代理可正常搜索与阅读
+            defaultEnable: true,
             // 对齐原作者配置：仅开 WebView + 交互验证，handleCloudflare(默认true) 与
             // cloudflareTimeoutMs(默认30秒，等自动通过的上限) 均用宿主默认值，
             // 避免 180000 导致长时间转圈、迟迟不弹验证界面。
