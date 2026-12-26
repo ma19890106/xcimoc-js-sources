@@ -1,0 +1,1691 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-26T08:06:33.465Z",
+  "keyword": "漫画",
+  "dataFile": "status/test_data.json",
+  "runner": "github-actions",
+  "node": "v24.24.0",
+  "durationMs": 47323,
+  "summary": {
+    "total": 34,
+    "ok": 18,
+    "warn": 5,
+    "fail": 9,
+    "skip": 2
+  },
+  "sources": [
+    {
+      "type": 0,
+      "title": "漫画柜",
+      "version": "1.0.1",
+      "url": "sources/manhuagui.js",
+      "baseUrl": "https://www.manhuagui.com",
+      "status": "fail",
+      "error": "请求失败: 请求超时(30000ms)",
+      "durationMs": 30163,
+      "steps": [
+        {
+          "name": "search",
+          "status": "fail",
+          "ms": 30159,
+          "http": 0,
+          "detail": "",
+          "error": "请求失败: 请求超时(30000ms)"
+        },
+        {
+          "name": "info",
+          "status": "skip",
+          "ms": 0,
+          "http": null,
+          "detail": "搜索未通过，未继续测试",
+          "error": null
+        },
+        {
+          "name": "chapter",
+          "status": "skip",
+          "ms": 0,
+          "http": null,
+          "detail": "搜索未通过，未继续测试",
+          "error": null
+        },
+        {
+          "name": "images",
+          "status": "skip",
+          "ms": 0,
+          "http": null,
+          "detail": "搜索未通过，未继续测试",
+          "error": null
+        }
+      ],
+      "logs": [],
+      "_skipSteps": null,
+      "case": null
+    },
+    {
+      "type": 5,
+      "title": "动漫屋",
+      "version": "1.0.7",
+      "url": "sources/dm5.js",
+      "baseUrl": "https://m.dm5.com",
+      "status": "ok",
+      "error": null,
+      "durationMs": 3620,
+      "steps": [
+        {
+          "name": "search",
+          "status": "ok",
+          "ms": 636,
+          "http": 200,
+          "detail": "命中 10 条，首条「漫漫漫画」",
+          "error": null
+        },
+        {
+          "name": "info",
+          "status": "ok",
+          "ms": 1560,
+          "http": 200,
+          "detail": "漫漫漫画",
+          "error": null
+        },
+        {
+          "name": "chapter",
+          "status": "ok",
+          "ms": 15,
+          "http": null,
+          "detail": "3 话",
+          "error": null
+        },
+        {
+          "name": "images",
+          "status": "ok",
+          "ms": 1400,
+          "http": 200,
+          "detail": "2 张图片，首张资源可访问（HTTP 200）",
+          "error": null
+        }
+      ],
+      "logs": [
+        "[info] dm5 parse htmlLen=64532"
+      ],
+      "_skipSteps": null,
+      "case": null
+    },
+    {
+      "type": 51,
+      "title": "腾讯动漫",
+      "version": "1.0.1",
+      "url": "sources/tencent.js",
+      "baseUrl": "https://m.ac.qq.com/",
+      "status": "ok",
+      "error": null,
+      "durationMs": 6201,
+      "steps": [
+        {
+          "name": "search",
+          "status": "ok",
+          "ms": 1630,
+          "http": 200,
+          "detail": "命中 9 条，首条「道诡异仙（火旺）」",
+          "error": null
+        },
+        {
+          "name": "info",
+          "status": "ok",
+          "ms": 1310,
+          "http": 200,
+          "detail": "道诡异仙（火旺）",
+          "error": null
+        },
+        {
+          "name": "chapter",
+          "status": "ok",
+          "ms": 946,
+          "http": 200,
+          "detail": "107 话",
+          "error": null
+        },
+        {
+          "name": "images",
+          "status": "ok",
+          "ms": 2292,
+          "http": 200,
+          "detail": "1 张图片，首张资源可访问（HTTP 200）",
+          "error": null
+        }
+      ],
+      "logs": [],
+      "_skipSteps": null,
+      "case": null
+    },
+    {
+      "type": 52,
+      "title": "布卡漫画",
+      "version": "1.0.1",
+      "url": "sources/buka.js",
+      "baseUrl": "https://www.bukamh.com",
+      "status": "fail",
+      "error": "请求失败: 请求超时(30000ms)",
+      "durationMs": 30249,
+      "steps": [
+        {
+          "name": "search",
+          "status": "fail",
+          "ms": 30246,
+          "http": 0,
+          "detail": "",
+          "error": "请求失败: 请求超时(30000ms)"
+        },
+        {
+          "name": "info",
+          "status": "skip",
+          "ms": 0,
+          "http": null,
+          "detail": "搜索未通过，未继续测试",
+          "error": null
+        },
+        {
+          "name": "chapter",
+          "status": "skip",
+          "ms": 0,
+          "http": null,
+          "detail": "搜索未通过，未继续测试",
+          "error": null
+        },
+        {
+          "name": "images",
+          "status": "skip",
+          "ms": 0,
+          "http": null,
+          "detail": "搜索未通过，未继续测试",
+          "error": null
+        }
+      ],
+      "logs": [],
+      "_skipSteps": null,
+      "case": null
+    },
+    {
+      "type": 49,
+      "title": "漫画台",
+      "version": "1.0.6",
+      "url": "sources/manhuatai.js",
+      "baseUrl": "https://www.kanman.com",
+      "status": "fail",
+      "error": "HTTP 502",
+      "durationMs": 2459,
+      "steps": [
+        {
+          "name": "search",
+          "status": "fail",
+          "ms": 2457,
+          "http": 502,
+          "detail": "",
+          "error": "HTTP 502"
+        },
+        {
+          "name": "info",
+          "status": "skip",
+          "ms": 0,
+          "http": null,
+          "detail": "搜索未通过，未继续测试",
+          "error": null
+        },
+        {
+          "name": "chapter",
+          "status": "skip",
+          "ms": 0,
+          "http": null,
+          "detail": "搜索未通过，未继续测试",
+          "error": null
+        },
+        {
+          "name": "images",
+          "status": "skip",
+          "ms": 0,
+          "http": null,
+          "detail": "搜索未通过，未继续测试",
+          "error": null
+        }
+      ],
+      "logs": [],
+      "_skipSteps": null,
+      "case": null
+    },
+    {
+      "type": 26,
+      "title": "拷贝漫画",
+      "version": "1.0.18",
+      "url": "sources/copymh.js",
+      "baseUrl": "https://www.copy4000.com",
+      "status": "ok",
+      "error": null,
+      "durationMs": 3397,
+      "steps": [
+        {
+          "name": "search",
+          "status": "ok",
+          "ms": 950,
+          "http": 200,
+          "detail": "命中 12 条，首条「海贼王」",
+          "error": null
+        },
+        {
+          "name": "info",
+          "status": "ok",
+          "ms": 896,
+          "http": 200,
+          "detail": "海贼王",
+          "error": null
+        },
+        {
+          "name": "chapter",
+          "status": "ok",
+          "ms": 855,
+          "http": null,
+          "detail": "407 话",
+          "error": null
+        },
+        {
+          "name": "images",
+          "status": "ok",
+          "ms": 691,
+          "http": 200,
+          "detail": "17 张图片，首张资源可访问（HTTP 200）",
+          "error": null
+        }
+      ],
+      "logs": [],
+      "_skipSteps": null,
+      "case": {
+        "keyword": "海贼王",
+        "cid": "haizeiwang",
+        "note": "搜索「漫画」首条为短篇合集（无章节目录），改用海贼王长篇验证完整链路"
+      }
+    },
+    {
+      "type": 27,
+      "title": "拷贝漫画Web",
+      "version": "1.0.16",
+      "url": "sources/copymhweb.js",
+      "baseUrl": "https://www.copy4000.com",
+      "status": "skip",
+      "error": "需 WebView 渲染（Cloudflare 等），自动化环境无法验证",
+      "durationMs": 3,
+      "steps": [
+        {
+          "name": "search",
+          "status": "skip",
+          "ms": 0,
+          "http": null,
+          "detail": "需 WebView 渲染（Cloudflare 等），自动化环境无法验证",
+          "error": null
+        },
+        {
+          "name": "info",
+          "status": "skip",
+          "ms": 0,
+          "http": null,
+          "detail": "需 WebView 渲染（Cloudflare 等），自动化环境无法验证",
+          "error": null
+        },
+        {
+          "name": "chapter",
+          "status": "skip",
+          "ms": 0,
+          "http": null,
+          "detail": "需 WebView 渲染（Cloudflare 等），自动化环境无法验证",
+          "error": null
+        },
+        {
+          "name": "images",
+          "status": "skip",
+          "ms": 0,
+          "http": null,
+          "detail": "需 WebView 渲染（Cloudflare 等），自动化环境无法验证",
+          "error": null
+        }
+      ],
+      "logs": [],
+      "_skipSteps": null,
+      "case": null
+    },
+    {
+      "type": 102,
+      "title": "热辣漫画",
+      "version": "1.0.6",
+      "url": "sources/hotmanga.js",
+      "baseUrl": "https://www.manga2026.com",
+      "status": "ok",
+      "error": null,
+      "durationMs": 3410,
+      "steps": [
+        {
+          "name": "search",
+          "status": "ok",
+          "ms": 825,
+          "http": 200,
+          "detail": "命中 30 条，首条「秋山凜子漫画」",
+          "error": null
+        },
+        {
+          "name": "info",
+          "status": "ok",
+          "ms": 752,
+          "http": 200,
+          "detail": "秋山凜子漫画",
+          "error": null
+        },
+        {
+          "name": "chapter",
+          "status": "ok",
+          "ms": 774,
+          "http": 200,
+          "detail": "1 话",
+          "error": null
+        },
+        {
+          "name": "images",
+          "status": "ok",
+          "ms": 1052,
+          "http": 200,
+          "detail": "2 张图片，首张资源可访问（HTTP 200）",
+          "error": null
+        }
+      ],
+      "logs": [],
+      "_skipSteps": null,
+      "case": null
+    },
+    {
+      "type": 82,
+      "title": "MangaBZ",
+      "version": "1.0.9",
+      "url": "sources/mangabz.js",
+      "baseUrl": "http://www.mangabz.com/",
+      "status": "ok",
+      "error": null,
+      "durationMs": 2585,
+      "steps": [
+        {
+          "name": "search",
+          "status": "ok",
+          "ms": 864,
+          "http": 200,
+          "detail": "命中 12 条，首条「海賊王」",
+          "error": null
+        },
+        {
+          "name": "info",
+          "status": "ok",
+          "ms": 854,
+          "http": 200,
+          "detail": "海賊王",
+          "error": null
+        },
+        {
+          "name": "chapter",
+          "status": "ok",
+          "ms": 23,
+          "http": null,
+          "detail": "984 话",
+          "error": null
+        },
+        {
+          "name": "images",
+          "status": "ok",
+          "ms": 823,
+          "http": 200,
+          "detail": "13 张图片，首张资源可访问（HTTP 200）",
+          "error": null
+        }
+      ],
+      "logs": [],
+      "_skipSteps": null,
+      "case": {
+        "keyword": "海贼王",
+        "cid": "139bz",
+        "note": "MangaBZ：搜索「漫画」无结果，改用海贼王正篇（实测 984 章、图片全通）"
+      }
+    },
+    {
+      "type": 11,
+      "title": "咚漫漫画",
+      "version": "1.0.1",
+      "url": "sources/dongmanmanhua.js",
+      "baseUrl": "https://www.dongmanmanhua.cn",
+      "status": "fail",
+      "error": "images: HTTP 500",
+      "durationMs": 6329,
+      "steps": [
+        {
+          "name": "search",
+          "status": "ok",
+          "ms": 1981,
+          "http": 200,
+          "detail": "命中 7 条，首条「无限挑战接力漫画」",
+          "error": null
+        },
+        {
+          "name": "info",
+          "status": "ok",
+          "ms": 2882,
+          "http": 200,
+          "detail": "无限挑战接力漫画",
+          "error": null
+        },
+        {
+          "name": "chapter",
+          "status": "ok",
+          "ms": 28,
+          "http": null,
+          "detail": "7 话",
+          "error": null
+        },
+        {
+          "name": "images",
+          "status": "fail",
+          "ms": 1403,
+          "http": 500,
+          "detail": "",
+          "error": "HTTP 500"
+        }
+      ],
+      "logs": [],
+      "_skipSteps": null,
+      "case": null
+    },
+    {
+      "type": 91,
+      "title": "优酷漫画",
+      "version": "1.2.6",
+      "url": "sources/ykmh.js",
+      "baseUrl": "https://m.ykmh.net/",
+      "status": "fail",
+      "error": "HTTP 520",
+      "durationMs": 495,
+      "steps": [
+        {
+          "name": "search",
+          "status": "fail",
+          "ms": 493,
+          "http": 520,
+          "detail": "",
+          "error": "HTTP 520"
+        },
+        {
+          "name": "info",
+          "status": "skip",
+          "ms": 0,
+          "http": null,
+          "detail": "搜索未通过，未继续测试",
+          "error": null
+        },
+        {
+          "name": "chapter",
+          "status": "skip",
+          "ms": 0,
+          "http": null,
+          "detail": "搜索未通过，未继续测试",
+          "error": null
+        },
+        {
+          "name": "images",
+          "status": "skip",
+          "ms": 0,
+          "http": null,
+          "detail": "搜索未通过，未继续测试",
+          "error": null
+        }
+      ],
+      "logs": [],
+      "_skipSteps": null,
+      "case": null
+    },
+    {
+      "type": 101,
+      "title": "包子漫画",
+      "version": "1.1.6",
+      "url": "sources/baozi.js",
+      "baseUrl": "https://www.baozimh.com",
+      "status": "ok",
+      "error": null,
+      "durationMs": 3021,
+      "steps": [
+        {
+          "name": "search",
+          "status": "ok",
+          "ms": 832,
+          "http": 200,
+          "detail": "命中 90 条，首条「好漫畫」",
+          "error": null
+        },
+        {
+          "name": "info",
+          "status": "ok",
+          "ms": 857,
+          "http": 200,
+          "detail": "好漫畫",
+          "error": null
+        },
+        {
+          "name": "chapter",
+          "status": "ok",
+          "ms": 8,
+          "http": null,
+          "detail": "40 话",
+          "error": null
+        },
+        {
+          "name": "images",
+          "status": "ok",
+          "ms": 1270,
+          "http": 200,
+          "detail": "84 张图片，首张资源可访问（HTTP 200）",
+          "error": null
+        }
+      ],
+      "logs": [
+        "[images] baozi htmlLen=110669 nodes=84",
+        "[images] baozi parsed 84, host=origin, first=https://s2.baozicdn.com/w640/scomic/haomanhua-haomanhua/0/40-pqz1/1.jpg"
+      ],
+      "_skipSteps": null,
+      "case": null
+    },
+    {
+      "type": 103,
+      "title": "MYCOMIC",
+      "version": "1.1.9",
+      "url": "sources/mycomic.js",
+      "baseUrl": "https://mycomic.com",
+      "status": "skip",
+      "error": "需 WebView 渲染（Cloudflare 等），自动化环境无法验证",
+      "durationMs": 3,
+      "steps": [
+        {
+          "name": "search",
+          "status": "skip",
+          "ms": 0,
+          "http": null,
+          "detail": "需 WebView 渲染（Cloudflare 等），自动化环境无法验证",
+          "error": null
+        },
+        {
+          "name": "info",
+          "status": "skip",
+          "ms": 0,
+          "http": null,
+          "detail": "需 WebView 渲染（Cloudflare 等），自动化环境无法验证",
+          "error": null
+        },
+        {
+          "name": "chapter",
+          "status": "skip",
+          "ms": 0,
+          "http": null,
+          "detail": "需 WebView 渲染（Cloudflare 等），自动化环境无法验证",
+          "error": null
+        },
+        {
+          "name": "images",
+          "status": "skip",
+          "ms": 0,
+          "http": null,
+          "detail": "需 WebView 渲染（Cloudflare 等），自动化环境无法验证",
+          "error": null
+        }
+      ],
+      "logs": [],
+      "_skipSteps": null,
+      "case": null
+    },
+    {
+      "type": 104,
+      "title": "读漫屋",
+      "version": "1.0.6",
+      "url": "sources/dumanwu.js",
+      "baseUrl": "http://dumanwu1.com",
+      "status": "warn",
+      "error": null,
+      "durationMs": 706,
+      "steps": [
+        {
+          "name": "search",
+          "status": "ok",
+          "ms": 389,
+          "http": 200,
+          "detail": "命中 42 条，首条「加油大魔王！千年之章·飒漫画」",
+          "error": null
+        },
+        {
+          "name": "info",
+          "status": "ok",
+          "ms": 310,
+          "http": 200,
+          "detail": "加油大魔王！千年之章·飒漫画",
+          "error": null
+        },
+        {
+          "name": "chapter",
+          "status": "ok",
+          "ms": 3,
+          "http": null,
+          "detail": "8 话",
+          "error": null
+        },
+        {
+          "name": "images",
+          "status": "skip",
+          "ms": 0,
+          "http": null,
+          "detail": "需 WebView 渲染，已跳过",
+          "error": null
+        }
+      ],
+      "logs": [
+        "[schema:parseChapter] 章节项缺少有效 path，已跳过",
+        "[schema:parseChapter] 章节项缺少有效 path，已跳过"
+      ],
+      "_skipSteps": null,
+      "case": null
+    },
+    {
+      "type": 106,
+      "title": "komiic",
+      "version": "1.3.3",
+      "url": "sources/komiic.js",
+      "baseUrl": "https://komiic.com",
+      "status": "warn",
+      "error": null,
+      "durationMs": 2757,
+      "steps": [
+        {
+          "name": "search",
+          "status": "ok",
+          "ms": 834,
+          "http": 200,
+          "detail": "命中 2 条，首条「ONE PIECE航海王」",
+          "error": null
+        },
+        {
+          "name": "info",
+          "status": "ok",
+          "ms": 315,
+          "http": 200,
+          "detail": "ONE PIECE航海王",
+          "error": null
+        },
+        {
+          "name": "chapter",
+          "status": "ok",
+          "ms": 534,
+          "http": 200,
+          "detail": "242 话",
+          "error": null
+        },
+        {
+          "name": "images",
+          "status": "skip",
+          "ms": 1068,
+          "http": 200,
+          "detail": "自动化环境无法验证（需登录 Cookie / 浏览器渲染等），已跳过",
+          "error": null
+        }
+      ],
+      "logs": [],
+      "case": {
+        "keyword": "海贼王",
+        "skipSteps": [
+          "images"
+        ],
+        "note": "komiic：需登录账号才能拿图片，自动化环境无登录态，跳过图片步骤"
+      }
+    },
+    {
+      "type": 107,
+      "title": "漫画鱼",
+      "version": "1.0.1",
+      "url": "sources/manhuayu.js",
+      "baseUrl": "https://www.manhuayu88.com",
+      "status": "ok",
+      "error": null,
+      "durationMs": 2534,
+      "steps": [
+        {
+          "name": "search",
+          "status": "ok",
+          "ms": 864,
+          "http": 200,
+          "detail": "命中 30 条，首条「X战警无限漫画」",
+          "error": null
+        },
+        {
+          "name": "info",
+          "status": "ok",
+          "ms": 852,
+          "http": 200,
+          "detail": "X战警无限漫画",
+          "error": null
+        },
+        {
+          "name": "chapter",
+          "status": "ok",
+          "ms": 3,
+          "http": null,
+          "detail": "4 话",
+          "error": null
+        },
+        {
+          "name": "images",
+          "status": "ok",
+          "ms": 783,
+          "http": 200,
+          "detail": "24 张图片，首张资源可访问（HTTP 200）",
+          "error": null
+        }
+      ],
+      "logs": [],
+      "_skipSteps": null,
+      "case": null
+    },
+    {
+      "type": 108,
+      "title": "G社漫畫",
+      "version": "1.0.6",
+      "url": "sources/godamanhua.js",
+      "baseUrl": "https://m.g-mh.org",
+      "status": "fail",
+      "error": "HTTP 403",
+      "durationMs": 166,
+      "steps": [
+        {
+          "name": "search",
+          "status": "fail",
+          "ms": 164,
+          "http": 403,
+          "detail": "",
+          "error": "HTTP 403"
+        },
+        {
+          "name": "info",
+          "status": "skip",
+          "ms": 0,
+          "http": null,
+          "detail": "搜索未通过，未继续测试",
+          "error": null
+        },
+        {
+          "name": "chapter",
+          "status": "skip",
+          "ms": 0,
+          "http": null,
+          "detail": "搜索未通过，未继续测试",
+          "error": null
+        },
+        {
+          "name": "images",
+          "status": "skip",
+          "ms": 0,
+          "http": null,
+          "detail": "搜索未通过，未继续测试",
+          "error": null
+        }
+      ],
+      "logs": [],
+      "_skipSteps": null,
+      "case": null
+    },
+    {
+      "type": 111,
+      "title": "YY漫画",
+      "version": "1.0.18",
+      "url": "sources/yymanhua.js",
+      "baseUrl": "https://www.yymanhua.com",
+      "status": "ok",
+      "error": null,
+      "durationMs": 4251,
+      "steps": [
+        {
+          "name": "search",
+          "status": "ok",
+          "ms": 942,
+          "http": 200,
+          "detail": "命中 12 条，首条「海賊王」",
+          "error": null
+        },
+        {
+          "name": "info",
+          "status": "ok",
+          "ms": 1051,
+          "http": 200,
+          "detail": "海賊王",
+          "error": null
+        },
+        {
+          "name": "chapter",
+          "status": "ok",
+          "ms": 32,
+          "http": null,
+          "detail": "993 话",
+          "error": null
+        },
+        {
+          "name": "images",
+          "status": "ok",
+          "ms": 2206,
+          "http": 200,
+          "detail": "13 张图片，首张资源可访问（HTTP 200）（13 张为懒加载）",
+          "error": null
+        }
+      ],
+      "logs": [],
+      "_skipSteps": null,
+      "case": {
+        "keyword": "海贼王",
+        "note": "YY漫画：搜索「漫画」命中的是短篇，换海贼王长篇（实测 993 章、13 张图，懒加载已能自动解包验证）"
+      }
+    },
+    {
+      "type": 12,
+      "title": "再漫画",
+      "version": "1.2.1",
+      "url": "sources/zaimanhua.js",
+      "baseUrl": "https://m.zaimanhua.com",
+      "status": "warn",
+      "error": null,
+      "durationMs": 9442,
+      "steps": [
+        {
+          "name": "search",
+          "status": "ok",
+          "ms": 2273,
+          "http": 200,
+          "detail": "命中 16 条，首条「海贼王剧场版 红发歌姬」",
+          "error": null
+        },
+        {
+          "name": "info",
+          "status": "ok",
+          "ms": 7165,
+          "http": 200,
+          "detail": "海贼王剧场版 红发歌姬",
+          "error": null
+        },
+        {
+          "name": "chapter",
+          "status": "skip",
+          "ms": 0,
+          "http": null,
+          "detail": "自动化环境无法验证（需登录 Cookie / 浏览器渲染等），已跳过",
+          "error": null
+        },
+        {
+          "name": "images",
+          "status": "skip",
+          "ms": 0,
+          "http": null,
+          "detail": "自动化环境无法验证（需登录 Cookie / 浏览器渲染等），已跳过",
+          "error": null
+        }
+      ],
+      "logs": [
+        "[chapter] parsed 0 chapters"
+      ],
+      "case": {
+        "keyword": "海贼王",
+        "skipSteps": [
+          "chapter",
+          "images"
+        ],
+        "note": "再漫画：需登录账号才能拿章节和图片，自动化环境无登录态，跳过这两步"
+      }
+    },
+    {
+      "type": 113,
+      "title": "漫本",
+      "version": "1.0.0",
+      "url": "sources/manben.js",
+      "baseUrl": "https://www.manben.com",
+      "status": "warn",
+      "error": null,
+      "durationMs": 863,
+      "steps": [
+        {
+          "name": "search",
+          "status": "ok",
+          "ms": 487,
+          "http": 200,
+          "detail": "命中 12 条，首条「漫画关帝」",
+          "error": null
+        },
+        {
+          "name": "info",
+          "status": "ok",
+          "ms": 355,
+          "http": 200,
+          "detail": "漫画关帝",
+          "error": null
+        },
+        {
+          "name": "chapter",
+          "status": "ok",
+          "ms": 3,
+          "http": null,
+          "detail": "1 话",
+          "error": null
+        },
+        {
+          "name": "images",
+          "status": "skip",
+          "ms": 0,
+          "http": null,
+          "detail": "需 WebView 渲染，已跳过",
+          "error": null
+        }
+      ],
+      "logs": [],
+      "_skipSteps": null,
+      "case": null
+    },
+    {
+      "type": 114,
+      "title": "古风漫画",
+      "version": "1.0.1",
+      "url": "sources/gfmh.js",
+      "baseUrl": "https://www.gfmh.app",
+      "status": "fail",
+      "error": "请求失败: getaddrinfo ENOTFOUND www.gfmh.app",
+      "durationMs": 123,
+      "steps": [
+        {
+          "name": "search",
+          "status": "fail",
+          "ms": 121,
+          "http": 0,
+          "detail": "",
+          "error": "请求失败: getaddrinfo ENOTFOUND www.gfmh.app"
+        },
+        {
+          "name": "info",
+          "status": "skip",
+          "ms": 0,
+          "http": null,
+          "detail": "搜索未通过，未继续测试",
+          "error": null
+        },
+        {
+          "name": "chapter",
+          "status": "skip",
+          "ms": 0,
+          "http": null,
+          "detail": "搜索未通过，未继续测试",
+          "error": null
+        },
+        {
+          "name": "images",
+          "status": "skip",
+          "ms": 0,
+          "http": null,
+          "detail": "搜索未通过，未继续测试",
+          "error": null
+        }
+      ],
+      "logs": [],
+      "_skipSteps": null,
+      "case": null
+    },
+    {
+      "type": 116,
+      "title": "漫画屋",
+      "version": "1.0.0",
+      "url": "sources/mh5.js",
+      "baseUrl": "https://mh5.app",
+      "status": "fail",
+      "error": "请求失败: connect ECONNREFUSED 47.91.16.144:443",
+      "durationMs": 250,
+      "steps": [
+        {
+          "name": "search",
+          "status": "fail",
+          "ms": 247,
+          "http": 0,
+          "detail": "",
+          "error": "请求失败: connect ECONNREFUSED 47.91.16.144:443"
+        },
+        {
+          "name": "info",
+          "status": "skip",
+          "ms": 0,
+          "http": null,
+          "detail": "搜索未通过，未继续测试",
+          "error": null
+        },
+        {
+          "name": "chapter",
+          "status": "skip",
+          "ms": 0,
+          "http": null,
+          "detail": "搜索未通过，未继续测试",
+          "error": null
+        },
+        {
+          "name": "images",
+          "status": "skip",
+          "ms": 0,
+          "http": null,
+          "detail": "搜索未通过，未继续测试",
+          "error": null
+        }
+      ],
+      "logs": [],
+      "_skipSteps": null,
+      "case": null
+    },
+    {
+      "type": 118,
+      "title": "动漫嗨",
+      "version": "1.0.0",
+      "url": "sources/dongmanhi.js",
+      "baseUrl": "https://www.dongmanhi.com",
+      "status": "ok",
+      "error": null,
+      "durationMs": 2091,
+      "steps": [
+        {
+          "name": "search",
+          "status": "ok",
+          "ms": 778,
+          "http": 200,
+          "detail": "命中 12 条，首条「漫画家与助手」",
+          "error": null
+        },
+        {
+          "name": "info",
+          "status": "ok",
+          "ms": 804,
+          "http": 200,
+          "detail": "漫画家与助手",
+          "error": null
+        },
+        {
+          "name": "chapter",
+          "status": "ok",
+          "ms": 6,
+          "http": null,
+          "detail": "50 话",
+          "error": null
+        },
+        {
+          "name": "images",
+          "status": "ok",
+          "ms": 484,
+          "http": 200,
+          "detail": "7 张图片，首张资源可访问（HTTP 200）",
+          "error": null
+        }
+      ],
+      "logs": [],
+      "_skipSteps": null,
+      "case": null
+    },
+    {
+      "type": 119,
+      "title": "漫画之家",
+      "version": "1.0.1",
+      "url": "sources/manhuazhijia.js",
+      "baseUrl": "https://www.manhuahome.com",
+      "status": "fail",
+      "error": "HTTP 403",
+      "durationMs": 1922,
+      "steps": [
+        {
+          "name": "search",
+          "status": "fail",
+          "ms": 1919,
+          "http": 403,
+          "detail": "",
+          "error": "HTTP 403"
+        },
+        {
+          "name": "info",
+          "status": "skip",
+          "ms": 0,
+          "http": null,
+          "detail": "搜索未通过，未继续测试",
+          "error": null
+        },
+        {
+          "name": "chapter",
+          "status": "skip",
+          "ms": 0,
+          "http": null,
+          "detail": "搜索未通过，未继续测试",
+          "error": null
+        },
+        {
+          "name": "images",
+          "status": "skip",
+          "ms": 0,
+          "http": null,
+          "detail": "搜索未通过，未继续测试",
+          "error": null
+        }
+      ],
+      "logs": [],
+      "_skipSteps": null,
+      "case": null
+    },
+    {
+      "type": 120,
+      "title": "瓜子漫画",
+      "version": "1.0.7",
+      "url": "sources/guazimanhua.js",
+      "baseUrl": "https://www.guazimanhua.com",
+      "status": "ok",
+      "error": null,
+      "durationMs": 2846,
+      "steps": [
+        {
+          "name": "search",
+          "status": "ok",
+          "ms": 976,
+          "http": 200,
+          "detail": "命中 1 条，首条「海贼王」",
+          "error": null
+        },
+        {
+          "name": "info",
+          "status": "ok",
+          "ms": 889,
+          "http": 200,
+          "detail": "海贼王",
+          "error": null
+        },
+        {
+          "name": "chapter",
+          "status": "ok",
+          "ms": 37,
+          "http": null,
+          "detail": "1095 话",
+          "error": null
+        },
+        {
+          "name": "images",
+          "status": "ok",
+          "ms": 917,
+          "http": 200,
+          "detail": "16 张图片，首张资源可访问（HTTP 200）",
+          "error": null
+        }
+      ],
+      "logs": [
+        "[images] guazi parsed 16, first=https://img.guazicdn.com/pipi/comics/chapters/5457/261203/389_1.webp"
+      ],
+      "_skipSteps": null,
+      "case": {
+        "keyword": "海贼王",
+        "cid": "15293",
+        "chapterPath": "2594961",
+        "note": "瓜子漫画：搜索「漫画」时图片解析失败，改用海贼王长篇验证完整链路（实测 1095 章、首章 16 图）"
+      }
+    },
+    {
+      "type": 121,
+      "title": "漫画人",
+      "version": "1.0.1",
+      "url": "sources/manhuaren.js",
+      "baseUrl": "https://www.manhuaren.com",
+      "status": "ok",
+      "error": null,
+      "durationMs": 1911,
+      "steps": [
+        {
+          "name": "search",
+          "status": "ok",
+          "ms": 611,
+          "http": 200,
+          "detail": "命中 22 条，首条「漫漫漫画」",
+          "error": null
+        },
+        {
+          "name": "info",
+          "status": "ok",
+          "ms": 328,
+          "http": 200,
+          "detail": "漫漫漫画",
+          "error": null
+        },
+        {
+          "name": "chapter",
+          "status": "ok",
+          "ms": 0,
+          "http": null,
+          "detail": "详情页返回 3 话",
+          "error": null
+        },
+        {
+          "name": "images",
+          "status": "ok",
+          "ms": 947,
+          "http": 200,
+          "detail": "2 张图片，首张资源可访问（HTTP 200）",
+          "error": null
+        }
+      ],
+      "logs": [
+        "[chapter] manhuaren parsed 3 chapters, groups=1, reverse=false",
+        "[images] manhuaren parsed 2 images"
+      ],
+      "_skipSteps": null,
+      "case": null
+    },
+    {
+      "type": 110,
+      "title": "vomic漫",
+      "version": "1.2.1",
+      "url": "sources/vomicmh.js",
+      "baseUrl": "https://www.vomicmh.com",
+      "status": "warn",
+      "error": null,
+      "durationMs": 3995,
+      "steps": [
+        {
+          "name": "search",
+          "status": "ok",
+          "ms": 1912,
+          "http": 200,
+          "detail": "命中 10 条，首条「海贼王yellow_资料设定集」",
+          "error": null
+        },
+        {
+          "name": "info",
+          "status": "ok",
+          "ms": 2051,
+          "http": 200,
+          "detail": "海贼王yellow_资料设定集",
+          "error": null
+        },
+        {
+          "name": "chapter",
+          "status": "ok",
+          "ms": 0,
+          "http": null,
+          "detail": "详情页返回 1 话",
+          "error": null
+        },
+        {
+          "name": "images",
+          "status": "skip",
+          "ms": 0,
+          "http": null,
+          "detail": "自动化环境无法验证（需登录 Cookie / 浏览器渲染等），已跳过",
+          "error": null
+        }
+      ],
+      "logs": [
+        "[chapter] vomic parsed 1 chapters",
+        "[images] vomic 未登录，取消图片页请求"
+      ],
+      "case": {
+        "keyword": "海贼王",
+        "skipSteps": [
+          "images"
+        ],
+        "note": "vomic漫：章节游客可读，但图片接口需登录 Cookie，自动化环境无登录态，跳过图片"
+      }
+    },
+    {
+      "type": 122,
+      "title": "动漫啦",
+      "version": "1.0.6",
+      "url": "sources/dongmanla.js",
+      "baseUrl": "https://m.dongman.la",
+      "status": "ok",
+      "error": null,
+      "durationMs": 2945,
+      "steps": [
+        {
+          "name": "search",
+          "status": "ok",
+          "ms": 902,
+          "http": 200,
+          "detail": "命中 21 条，首条「漫画家与助手」",
+          "error": null
+        },
+        {
+          "name": "info",
+          "status": "ok",
+          "ms": 842,
+          "http": 200,
+          "detail": "漫画家与助手",
+          "error": null
+        },
+        {
+          "name": "chapter",
+          "status": "ok",
+          "ms": 139,
+          "http": 200,
+          "detail": "50 话",
+          "error": null
+        },
+        {
+          "name": "images",
+          "status": "ok",
+          "ms": 1032,
+          "http": 200,
+          "detail": "8 张图片，首张资源可访问（HTTP 200）",
+          "error": null
+        }
+      ],
+      "logs": [],
+      "_skipSteps": null,
+      "case": null
+    },
+    {
+      "type": 123,
+      "title": "极速漫画",
+      "version": "1.0.6",
+      "url": "sources/jisumanhua.js",
+      "baseUrl": "https://m.1kkk.com",
+      "status": "ok",
+      "error": null,
+      "durationMs": 2442,
+      "steps": [
+        {
+          "name": "search",
+          "status": "ok",
+          "ms": 596,
+          "http": 200,
+          "detail": "命中 22 条，首条「妖神记」",
+          "error": null
+        },
+        {
+          "name": "info",
+          "status": "ok",
+          "ms": 553,
+          "http": 200,
+          "detail": "妖神记",
+          "error": null
+        },
+        {
+          "name": "chapter",
+          "status": "ok",
+          "ms": 525,
+          "http": 200,
+          "detail": "998 话",
+          "error": null
+        },
+        {
+          "name": "images",
+          "status": "ok",
+          "ms": 742,
+          "http": 200,
+          "detail": "15 张图片，首张资源可访问（HTTP 200）",
+          "error": null
+        }
+      ],
+      "logs": [],
+      "_skipSteps": null,
+      "case": {
+        "keyword": "妖神记",
+        "cid": "33771",
+        "chapterPath": "ch1-426475",
+        "note": "极速漫画：固定用妖神记（997 话）验证长目录与分组；图片固定用第 1 话（免费章节）。站点对部分漫画屏蔽目录、对较新章节有付费墙，属站点限制"
+      }
+    },
+    {
+      "type": 124,
+      "title": "看漫画",
+      "version": "1.0.1",
+      "url": "sources/kanman.js",
+      "baseUrl": "https://m.kanman.com",
+      "status": "ok",
+      "error": null,
+      "durationMs": 9428,
+      "steps": [
+        {
+          "name": "search",
+          "status": "ok",
+          "ms": 2759,
+          "http": 200,
+          "detail": "命中 21 条，首条「妖神记」",
+          "error": null
+        },
+        {
+          "name": "info",
+          "status": "ok",
+          "ms": 968,
+          "http": 200,
+          "detail": "妖神记",
+          "error": null
+        },
+        {
+          "name": "chapter",
+          "status": "ok",
+          "ms": 2244,
+          "http": 200,
+          "detail": "250 话",
+          "error": null
+        },
+        {
+          "name": "images",
+          "status": "ok",
+          "ms": 3451,
+          "http": 200,
+          "detail": "14 张图片，首张资源可访问（HTTP 200）",
+          "error": null
+        }
+      ],
+      "logs": [],
+      "_skipSteps": null,
+      "case": {
+        "keyword": "妖神记",
+        "cid": "27417",
+        "chapterPath": "27417/dyhzs.html",
+        "note": "看漫画：搜索斗破苍穹返回0（站点资源缺失），改用妖神记；章节path为相对路径"
+      }
+    },
+    {
+      "type": 125,
+      "title": "178漫画网",
+      "version": "1.0.6",
+      "url": "sources/manhua178.js",
+      "baseUrl": "https://www.patternrecognition.cn",
+      "status": "ok",
+      "error": null,
+      "durationMs": 6778,
+      "steps": [
+        {
+          "name": "search",
+          "status": "ok",
+          "ms": 1171,
+          "http": 200,
+          "detail": "命中 1 条，首条「关于Ta的故事」",
+          "error": null
+        },
+        {
+          "name": "info",
+          "status": "ok",
+          "ms": 2063,
+          "http": 200,
+          "detail": "关于Ta的故事",
+          "error": null
+        },
+        {
+          "name": "chapter",
+          "status": "ok",
+          "ms": 885,
+          "http": 200,
+          "detail": "10 话",
+          "error": null
+        },
+        {
+          "name": "images",
+          "status": "ok",
+          "ms": 2636,
+          "http": 200,
+          "detail": "18 张图片，首张资源可访问（HTTP 200）",
+          "error": null
+        }
+      ],
+      "logs": [],
+      "_skipSteps": null,
+      "case": {
+        "keyword": "关于Ta的故事",
+        "cid": "/book/5000/",
+        "chapterPath": "chapter/5000/359299.html",
+        "note": "178漫画网：固定用新书 book/5000（图片18张全200）；老书 auth_key 过期会显示图片已丢失"
+      }
+    },
+    {
+      "type": 126,
+      "title": "次元岛",
+      "version": "1.0.1",
+      "url": "sources/ciyuandao.js",
+      "baseUrl": "http://ciyuandao.com",
+      "status": "ok",
+      "error": null,
+      "durationMs": 7034,
+      "steps": [
+        {
+          "name": "search",
+          "status": "ok",
+          "ms": 1456,
+          "http": 200,
+          "detail": "命中 20 条，首条「温暖圣诞装 圣诞写真」",
+          "error": null
+        },
+        {
+          "name": "info",
+          "status": "ok",
+          "ms": 1189,
+          "http": 200,
+          "detail": "温暖圣诞装 圣诞写真",
+          "error": null
+        },
+        {
+          "name": "chapter",
+          "status": "ok",
+          "ms": 989,
+          "http": 200,
+          "detail": "1 话",
+          "error": null
+        },
+        {
+          "name": "images",
+          "status": "ok",
+          "ms": 3375,
+          "http": 200,
+          "detail": "9 张图片，首张资源可访问（HTTP 200）",
+          "error": null
+        }
+      ],
+      "logs": [],
+      "_skipSteps": null,
+      "case": {
+        "keyword": "圣诞",
+        "cid": "203185",
+        "chapterPath": "all",
+        "note": "Cosplay啦：图集站，整本=1章；分类有题材+排序两维度"
+      }
+    },
+    {
+      "type": 127,
+      "title": "知音漫客",
+      "version": "1.0.1",
+      "url": "sources/zymk.js",
+      "baseUrl": "https://m.zymk.cn",
+      "status": "ok",
+      "error": null,
+      "durationMs": 9566,
+      "steps": [
+        {
+          "name": "search",
+          "status": "ok",
+          "ms": 1813,
+          "http": 200,
+          "detail": "命中 1 条，首条「元尊」",
+          "error": null
+        },
+        {
+          "name": "info",
+          "status": "ok",
+          "ms": 1007,
+          "http": 200,
+          "detail": "元尊",
+          "error": null
+        },
+        {
+          "name": "chapter",
+          "status": "ok",
+          "ms": 2550,
+          "http": 200,
+          "detail": "121 话",
+          "error": null
+        },
+        {
+          "name": "images",
+          "status": "ok",
+          "ms": 4191,
+          "http": 200,
+          "detail": "1 张图片，首张资源可访问（HTTP 200）",
+          "error": null
+        }
+      ],
+      "logs": [],
+      "_skipSteps": null,
+      "case": {
+        "keyword": "元尊",
+        "cid": "1966",
+        "chapterPath": "1966/444164.html",
+        "note": "知音漫客：章节path必须带cid前缀(1966/xxx.html)，否则404；已改倒序最新在前"
+      }
+    },
+    {
+      "type": 128,
+      "title": "漫画1234",
+      "version": "1.0.12",
+      "url": "sources/mh1234.js",
+      "baseUrl": "https://m.wmh1234.com",
+      "status": "ok",
+      "error": null,
+      "durationMs": 6645,
+      "steps": [
+        {
+          "name": "search",
+          "status": "ok",
+          "ms": 1532,
+          "http": 200,
+          "detail": "命中 18 条，首条「大主宰」",
+          "error": null
+        },
+        {
+          "name": "info",
+          "status": "ok",
+          "ms": 379,
+          "http": 200,
+          "detail": "大主宰",
+          "error": null
+        },
+        {
+          "name": "chapter",
+          "status": "ok",
+          "ms": 17,
+          "http": null,
+          "detail": "284 话",
+          "error": null
+        },
+        {
+          "name": "images",
+          "status": "ok",
+          "ms": 4687,
+          "http": 200,
+          "detail": "21 张图片，首张资源可访问（HTTP 200）",
+          "error": null
+        }
+      ],
+      "logs": [],
+      "_skipSteps": null,
+      "case": null
+    }
+  ]
+}
