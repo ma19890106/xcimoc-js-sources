@@ -305,11 +305,25 @@ var SOURCE = installSource(new (class extends MangaSource {
         var dateMatch = updateText.match(/\d{4}年\d{1,2}月\d{1,2}日/);
         var update = dateMatch ? dateMatch[0] : relativeToDate(updateText);
 
+        var title = body.text('.comics-detail__title') || '';
+        var intro = body.text('.comics-detail__desc') || '';
+        // 站点屏蔽/下架的条目没有章节数据（data-latest-slot="-1"，章节页一律 302 到 /0_-1.html）。
+        // 在简介开头注明，避免误以为脚本解析失败；「境外版」条目提示搜索不带境外版的副本。
+        var delisted = html.indexOf('data-latest-slot="-1"') >= 0
+            || html.indexOf('進行屏蔽處理') >= 0
+            || html.indexOf('进行屏蔽处理') >= 0;
+        if (delisted) {
+            var notice = title.indexOf('境外版') >= 0
+                ? '【站点已下架，请搜索不带境外版】'
+                : '【站点已下架，章节数据缺失，请换其他源】';
+            intro = notice + (intro ? '\n' + intro : '');
+        }
+
         return {
-            title: body.text('.comics-detail__title'),
+            title: title,
             cover: cover,
             author: body.text('.comics-detail__author'),
-            intro: body.text('.comics-detail__desc'),
+            intro: intro,
             update: update,
             finish: finish,
             tags: realTags
