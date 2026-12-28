@@ -300,7 +300,9 @@ var SOURCE = installSource(new (class extends MangaSource {
         var m = bgStyle.match(/url\(['"]?([^'")]+)['"]?\)/);
         var cover = m ? m[1] : '';
 
-        var updateText = body.text('.comics-detail__info em') || body.text('div > span > em');
+        // 站点屏蔽/下架的详情页没有更新时间 <em> 节点，两个选择器都取不到，
+        // 必须兜底为空串，否则后面的 updateText.match 会抛异常导致整个详情解析失败。
+        var updateText = body.text('.comics-detail__info em') || body.text('div > span > em') || '';
         // 优先取绝对日期；拿不到时把「今天/昨天/7小时前」等换算成具体日期时间
         var dateMatch = updateText.match(/\d{4}年\d{1,2}月\d{1,2}日/);
         var update = dateMatch ? dateMatch[0] : relativeToDate(updateText);
