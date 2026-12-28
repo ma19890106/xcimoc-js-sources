@@ -316,7 +316,7 @@ var SOURCE = installSource(new (class extends MangaSource {
             || html.indexOf('进行屏蔽处理') >= 0;
         if (delisted) {
             var notice = title.indexOf('境外版') >= 0
-                ? '【站点已下架，请搜索不带境外版】'
+                ? '【站点已下架，请搜索漫画名查看不带境外版字样漫画】'
                 : '【站点已下架，章节数据缺失，请换其他源】';
             intro = notice + (intro ? '\n' + intro : '');
         }

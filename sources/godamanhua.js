@@ -85,6 +85,15 @@ var SOURCE = installSource(new (class extends MangaSource {
                 intro: data.description,
                 finish: isFinishText(data.creativeWorkStatus)
             };
+            // 被站点屏蔽/下架的「境外版」条目 hasPart 里没有最新话名/话数/发布时间，
+            // 章节 API 也返回空列表。在简介开头注明，避免误以为脚本解析失败。
+            var hp = data.hasPart || {};
+            if (!hp.name && !hp.issueNumber && !hp.datePublished) {
+                var notice = (result.title || '').indexOf('境外版') >= 0
+                    ? '【站点已下架，请搜索漫画名查看不带境外版字样漫画】'
+                    : '【站点已下架，章节数据缺失，请换其他源】';
+                result.intro = notice + (result.intro ? '\n' + result.intro : '');
+            }
         }
         var mEls = DOM(html).select('#bookmarkData');
         if (mEls.length) {
