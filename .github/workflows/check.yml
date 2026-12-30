@@ -1,0 +1,56 @@
+name: 源脚本校验
+
+# 提交期轻量校验（不联网、不发布）：
+#   validate / smoke / check_schema 作为门禁，check_robustness 仅输出报告不阻断。
+# 与 source-status.yml（定时联网测活 + 发布 gh-pages）职责分离。
+
+on:
+    push:
+        branches: [main]
+        paths:
+            - "sources/**"
+            - "index.json"
+            - "source_sdk.js"
+            - "scripts/**"
+            - ".github/workflows/check.yml"
+    pull_request:
+        paths:
+            - "sources/**"
+            - "index.json"
+            - "source_sdk.js"
+            - "scripts/**"
+            - ".github/workflows/check.yml"
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+concurrency:
+    group: source-check
+    cancel-in-progress: true
+
+jobs:
+    check:
+        name: 校验清单与源脚本
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        steps:
+            - name: 检出仓库
+              uses: actions/checkout@v7
+
+            - name: 安装 Node.js
+              uses: actions/setup-node@v7
+              with:
+                  node-version: 24
+
+            - name: 清单与脚本结构校验
+              run: node scripts/validate.mjs
+
+            - name: 请求构建冒烟测试
+              run: node scripts/smoke.mjs
+
+            - name: SDK 返回结构 Schema 校验
+              run: node scripts/check_schema.mjs
+
+            - name: 畸形输入健壮性检查（仅报告）
+              run: node scripts/check_robustness.mjs
